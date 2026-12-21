@@ -21,11 +21,11 @@
     clip(text);
     const b = mem[name] || await get(name); if (!b) return onNative('照片已经不在了');
     const f = new File([b], '单.jpg', { type: 'image/jpeg' });
-    if (!navigator.canShare || !navigator.canShare({ files: [f] })) return onNative('这个浏览器不能分享照片，请自己在 Claude 里拍照');
+    if (!navigator.canShare || !navigator.canShare({ files: [f] })) return onNative('这个浏览器不能分享照片，请自己在那个 App 里拍照');
     try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') onNative('分享不到，请再按一次'); }
   }
   function ready(name, text) {
-    sheet(`<h3>照片好了</h3><div class="stp"><i>1</i><div>按下面的按钮，选 Claude</div></div><div class="stp" style="border:0"><i>2</i><div>在 Claude 的输入框长按「粘贴」，再发送<small>要读什么已经复制好了</small></div></div><button class="btn ok" style="height:54px;font-size:18px;margin-top:8px;flex:none" data-x="go">发给 Claude</button><button class="btn" style="margin-top:10px;flex:none" data-x="cp">只复制要读什么</button>`, {
+    sheet(`<h3>照片好了</h3><div class="stp"><i>1</i><div>按下面的按钮，选 ${ai()}<small>选单里没有 ${ai()}：先选「存储图像」，再去 ${ai()} 加照片</small></div></div><div class="stp" style="border:0"><i>2</i><div>在 ${ai()} 的输入框长按「粘贴」，再发送<small>要读什么已经复制好了</small></div></div><button class="btn ok" style="height:54px;font-size:18px;margin-top:8px;flex:none" data-x="go">发给 ${ai()}</button><button class="btn" style="margin-top:10px;flex:none" data-x="cp">只复制要读什么</button>`, {
       go: () => { send(name, text); close(); }, cp: async () => toast(await clip(text) ? '已复制' : '复制不到')
     });
   }

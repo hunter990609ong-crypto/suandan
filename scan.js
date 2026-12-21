@@ -1,5 +1,5 @@
 'use strict';
-/* 扫描单：拍照 → 发给 Claude App 读 → 复制答案 → 回来自动填。App 自己不上网。 */
+/* 扫描单：拍照 → 发给 Claude、ChatGPT 或 Gemini 读 → 复制答案 → 回来自动填。App 自己不上网。 */
 const PH = '请只回复一个代码框';
 function prompt() {
   const names = db.custs.map(c => c.name + (c.alias ? `（${c.alias}）` : '')).join('；');
@@ -15,6 +15,9 @@ ${PH}，里面是 JSON，不要写别的字。格式（这是格式说明，尖�
 6. cust 从这个名单选最像的，完整照抄（不要抄括号）；名单里没有就照单上写：${names}`;
 }
 
+const AIS = ['Claude', 'ChatGPT', 'Gemini'];
+const ai = () => AIS.includes(db.ai) ? db.ai : 'Claude';
+
 /* ---------- 读答案 ---------- */
 const num = x => { const s = String(x == null ? '' : x).replace(/[,\s]|RM|gms?|pcs/gi, ''); return /^-?\d*\.?\d+$|^-?\d+\.$/.test(s) ? s.replace(/\.$/, '').replace(/^\./, '0.') : ''; };
 function parseScan(t) {
@@ -22,7 +25,7 @@ function parseScan(t) {
   t = t.replace(/[“”]/g, '"');
   const a = t.indexOf('{'), b = t.lastIndexOf('}');
   if (a < 0 || b < a) return null;
-  try { const j = JSON.parse(t.slice(a, b + 1)); return j && j.sd && Array.isArray(j.rows) ? j : null; } catch (e) { return null; }
+  try { const j = JSON.parse(t.slice(a, b + 1).replace(/\u00a0/g, ' ').replace(/,(\s*[}\]])/g, '$1')); return j && j.sd && Array.isArray(j.rows) ? j : null; } catch (e) { return null; }
 }
 function findCust(s) {
   const norm = x => String(x).toLowerCase().replace(/s\/b|sdn\.?|bhd\.?|kedai|emas|gold|jewell?e?ry|&/g, ' ').split(/[^a-z0-9\u4e00-\u9fff]+/).filter(w => w.length > 1);
@@ -99,7 +102,7 @@ const unYel = id => { if (v.sc && v.sc.yel.includes(id)) { v.sc.yel = v.sc.yel.f
 function banner() {
   const B = $('#ban');
   if (db.wait) {
-    B.innerHTML = `<div><b>等 Claude 的答案</b><br>在 Claude 按「复制」，回来按「贴上」</div><button data-s="paste">贴上</button><button data-s="again">再发一次</button><button data-s="x" class="xx" aria-label="关掉">✕</button>`;
+    B.innerHTML = `<div><b>等 ${ai()} 的答案</b><br>在 ${ai()} 按「复制」，回来按「贴上」</div><button data-s="paste">贴上</button><button data-s="again">再发一次</button><button data-s="x" class="xx" aria-label="关掉">✕</button>`;
   } else if (v.sc) {
     const it = items(), tot = it.find(x => x[0] === 'tot'), L = [];
     const bad = it.filter(([k, , c]) => v.chk[k] && C(v.chk[k]) !== c && k !== 'tot' && !(k === 'sub' && !o.hasGold && C(v.chk.sub) === o.total));
@@ -123,17 +126,20 @@ $('#ban').addEventListener('click', e => {
   const s = b.dataset.s;
   if (s === 'photo') photo();
   if (s === 'paste') paste();
-  if (s === 'again') { if (v.photo) N && N.send(v.photo, prompt()); else scanMenu(); }
+  if (s === 'again') { if (v.photo) N && N.send(v.photo, prompt(), ai()); else scanMenu(); }
   if (s === 'x') { if (db.wait) { db.wait = false; if (N) N.waiting(false); } else v.sc = null; touch(); draw(); }
   if (s === 'chk') { const all = v.sc.notes; if (all.length > 3) return menu('要看的地方', all.map(n => [n, close])); if (items().length) { setPad(true); mode = 'check'; ci = 0; drawLayer(); } }
 });
 
 /* ---------- 按钮 ---------- */
 function scanMenu() {
-  sheet(`<h3>扫描单</h3><div class="stp"><i>1</i><div>拍单，选 Claude 发过去<small>要读什么，App 会帮你复制好</small></div></div><div class="stp"><i>2</i><div>Claude 读好后，按「复制」</div></div><div class="stp" style="border:0"><i>3</i><div>回到算单，按「贴上」<small>iPhone 会问你一次，再按「粘贴」</small></div></div>
-<button class="btn ok" style="height:54px;font-size:18px;margin-top:8px;flex:none" data-x="cam">拍照</button><div class="bt" style="grid-template-columns:1fr 1fr;margin-top:10px"><button class="btn" data-x="pick">从相册选</button><button class="btn" data-x="paste">贴上答案</button></div>`, {
-    cam: () => N && N.scan(true, prompt()), pick: () => N && N.scan(false, prompt()), paste
-  });
+  const n = ai(), a = {
+    cam: () => N && N.scan(true, prompt(), n), pick: () => N && N.scan(false, prompt(), n), paste,
+    same: () => { db.wait = true; N.waiting(true); touch(); N.send(v.photo, prompt(), n); close(); draw(); }
+  };
+  AIS.forEach((x, i) => { a['ai' + i] = () => { db.ai = x; persist(); scanMenu(); }; });
+  sheet(`<h3>扫描单</h3><div class="lab">用哪个来读</div><div class="ai">${AIS.map((x, i) => `<button data-x="ai${i}" class="${x === n ? 'on' : ''}" aria-pressed="${x === n}">${x}</button>`).join('')}</div><div class="stp"><i>1</i><div>拍单，发去 ${n}<small>要读什么，App 会帮你写好、复制好</small></div></div><div class="stp"><i>2</i><div>${n} 读好后，按「复制」</div></div><div class="stp" style="border:0"><i>3</i><div>回到算单，按「贴上」<small>iPhone 会问你一次，再按「粘贴」</small></div></div>
+${v.photo ? `<button class="btn" style="flex:none;margin-top:4px;color:var(--go);font-weight:600" data-x="same">用刚才的照片，发去 ${n}</button>` : ''}<button class="btn ok" style="height:54px;font-size:18px;margin-top:8px;flex:none" data-x="cam">拍照</button><div class="bt" style="grid-template-columns:1fr 1fr;margin-top:10px"><button class="btn" data-x="pick">从相册选</button><button class="btn" data-x="paste">贴上答案</button></div>`, a);
 }
 const filled = () => used() && (v.rows.some(r => r.q || r.p || r.t) || v.W || v.total);
 $('#scan').onclick = () => {
@@ -146,7 +152,7 @@ window.onClip = t => {
   const m = manual; manual = false;
   const j = parseScan(t);
   if (j) { if (N) N.used(); applyScan(j); return toast('填好了，请对一次'); }
-  if (m) toast(t && t.includes('"sd"') && !t.includes(PH) ? '答案不完整，请在 Claude 再复制一次' : '还没有复制到 Claude 的答案');
+  if (m) toast(t && t.includes('"sd"') && !t.includes(PH) ? '答案不完整，请再复制一次' : '还没有复制到答案');
 };
 window.onFocusApp = () => { if (db.wait && N) N.paste(); };
 window.onPhoto = name => { if (!name) return toast('没有照片'); v.photo = name; db.wait = true; N.waiting(true); db.dirty = true; persist(); close(); draw(); };
