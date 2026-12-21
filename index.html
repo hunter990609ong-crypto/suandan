@@ -119,6 +119,7 @@ header{padding-top:calc(8px + env(safe-area-inset-top))}.bar{padding-top:calc(8p
 button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:none}
 #tip{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:8;background:var(--ink);color:#fff;border-radius:14px;padding:14px 14px 14px 16px;font-size:15px;line-height:1.5;display:flex;gap:10px;align-items:center}#tip div{flex:1}#tip button{height:44px;padding:0 14px;border-radius:8px;background:#fff;color:var(--ink);font-weight:600;flex:none}
 .ai{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin:2px 0 4px;flex:none}.ai button{height:44px;border-radius:9px;font-size:16px;font-weight:600;color:#4c5c56}.ai .on{background:var(--go);color:#fff}
+#gmb{flex:none;display:flex;padding:4px 8px;background:#f3f5f4;border-top:1px solid var(--line)}#gm{height:32px;padding:0 14px;border-radius:9px;font-size:14px;font-weight:600;border:1.5px solid var(--go);color:var(--go);background:#fff}#gm.on{background:var(--go);color:#fff}
 </style></head><body>
 <header>
   <button class="b m" id="menu" aria-label="菜单"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -129,6 +130,7 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
 <div id="ban"></div>
 <div class="r h"><div class="no">#</div><div class="p">数量</div><div></div><div class="p">单价</div><div>工钱 RM</div></div>
 <div id="rows"></div>
+<div id="gmb"><button id="gm"></button></div>
 <div id="tot"></div>
 <div id="layer"></div>
 <div id="two"><button id="scan"><svg width="19" height="19" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>扫描单</button><button id="kbar"></button></div>

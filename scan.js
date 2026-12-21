@@ -7,7 +7,7 @@ function prompt() {
 ${PH}，里面是 JSON，不要写别的字。格式（这是格式说明，尖括号换成单上的内容）：
 {"sd":1,"cust":"<顾客>","rows":[["<Quantity 数字>","<单位>","<Unit Price 数字>","<Total 数字>"]],"weight":"<总重量>","sub":"<Subtotal>","gold":[["<Type of Gold>","<Weight>","<Pure Gold>","<Rate>","<金额 RM.仙>"]],"total":"<Total RM>","unsure":["<看不清的格子>"]}
 规则：
-1. 每一项一行，照单上的顺序。单位只用 gm、pcs、K、尺。数量后面写 gm 就是 gm；写 K 就是 K；写尺就是尺；只写件数就是 pcs。Description 里面写的重量（如 2.5gm）不是数量，不要抄。
+1. 每一项一行，照单上的顺序。单位只用 gm、pcs、K、尺。数量后面写 gm 就是 gm；写 K 就是 K；写尺就是尺；只写件数（整数）就是 pcs；有两位小数的（如 18.37）一定是 gm。数字照写，9.50 不要写成 9.5。Description 里面写的重量（如 2.5gm）不是数量，不要抄。
 2. 数字只写数字，不要单位、逗号或 RM。没写的留 ""。Rounding（如 -0.19）不要当成一项。划掉的不要。
 3. weight 是整张单的总重量（通常写在 Subtotal 左边）；没写就留 ""。
 4. gold 是下面 Type of Gold 那个表，有写的每行都抄。
@@ -38,6 +38,10 @@ function findCust(s) {
   return has.length === 1 ? has[0] : null;
 }
 function unit(u) { u = String(u || '').trim().toLowerCase(); return /^g/.test(u) ? 'gm' : u === 'k' ? 'K' : /尺|^ch/.test(u) ? '尺' : 'pcs'; }
+function realUnit(q, u) { // 件数不会有小数；K 和尺最多一位小数，所以两位小数一定是 gm
+  const n = (q.split('.')[1] || '').length;
+  return n >= 2 || (n === 1 && u === 'pcs') ? 'gm' : u;
+}
 function applyScan(j) {
   const keep = { id: v.id, photo: v.photo, date: v.date }, n = Object.assign(blank(), keep), yel = [], notes = [];
   const un = (Array.isArray(j.unsure) ? j.unsure : []).map(String), chk = {};
@@ -50,7 +54,7 @@ function applyScan(j) {
     let [q, p, t] = [num(r[0]), num(r[2]), num(r[3])];
     if (!q && !p && !t) return;
     if ([q, p, t].some(x => x[0] === '-')) { notes.push(`单上第 ${i + 1} 行是负数，没有填`); return; }
-    const k = n.rows.length, row = Object.assign(nRow(unit(r[1])), { q: two(q), p: two(p) });
+    const k = n.rows.length, row = Object.assign(nRow(realUnit(q, unit(r[1]))), { q: two(q), p: two(p) });
     if (!(q && p) && t) row.t = two(t); else if (t) chk['L' + k] = t;
     n.rows.push(row);
     if (un.includes(`${i + 1}q`)) yel.push(`row.${k}.q`);

@@ -82,12 +82,13 @@ function draw(scroll) {
   const neg = o.round < 0n, ab = neg ? -o.round : o.round, rm2 = v.round ? ' man' : '';
   const re = v.round && at('x', 0, 'round');
   $('#tot').innerHTML = `
-<div class="wt${K('x', 0, 'W')}${!v.W && o.autoW !== null ? ' o' : ''}" ${D('x', 0, 'W')}>${W}${o.warn ? `<span class="warn">重量${o.warn}</span>` : ''}</div><div class="l">Subtotal</div><div class="rt o${v.sub ? ' man' : ''}${K('x', 0, 'sub')}" style="grid-column:5/7;padding-right:12px;border-right:0" ${D('x', 0, 'sub')}>${v.sub && at('x', 0, 'sub') ? commas(v.sub) : o.any ? fmt(o.sub) : ''}</div>
+<div class="wt${K('x', 0, 'W')}${!v.W && o.autoW !== null ? ' o' : ''}" ${D('x', 0, 'W')}>${W}${v.gm && v.W0 && o.autoW !== null && C(v.W0) !== o.autoW ? `<span class="warn">单上写 ${esc(v.W0)}</span>` : ''}${o.warn ? `<span class="warn">重量${o.warn}</span>` : ''}</div><div class="l">Subtotal</div><div class="rt o${v.sub ? ' man' : ''}${K('x', 0, 'sub')}" style="grid-column:5/7;padding-right:12px;border-right:0" ${D('x', 0, 'sub')}>${v.sub && at('x', 0, 'sub') ? commas(v.sub) : o.any ? fmt(o.sub) : ''}</div>
 <div class="l hd">成色</div><div class="l hd">Weight</div><div class="l hd">Pure Gold</div><div class="l hd">Rate</div><div class="l hd">RM</div><div class="l hd" style="border-right:0">仙</div>
 ${ups}${sets}
 <button class="add" data-add>＋ 加一行</button><div class="l">Rounding</div><div class="rt o${rm2}${K('x', 0, 'round')}" ${D('x', 0, 'round')}>${re ? (v.rs === '+' ? '+' : '−') + commas(v.round) : showT ? (o.round === 0n ? '0' : (neg ? '−' : '+') + rm(ab)) : ''}</div><div class="z o${rm2}" ${D('x', 0, 'round')}>${showT && !re ? sen(ab) : ''}</div>
 <div class="l T rt" style="grid-column:1/5">Total</div>${money(v.total, showT ? o.total : null, 'x', 0, 'total', true, ' T')}`;
   if (scroll) { const e = $('#rows .on'); if (e) e.scrollIntoView({ block: 'nearest' }); const c = $('#tot .cur'); if (c) c.scrollIntoView({ block: 'nearest' }); }
+  $('#gm').textContent = v.gm ? '✓ 按重量算' : '按重量算'; $('#gm').className = v.gm ? 'on' : ''; $('#gm').setAttribute('aria-pressed', !!v.gm);
   if (window.scanReady) banner();
   if (mode) drawLayer();
   fit();
@@ -278,11 +279,23 @@ function move(k) {
 }
 const go = id => { const [t, i, f] = id.split('.'); cur = { t, i: +i, f }; };
 
+/* 按重量算：所有行都当 gm，总重量由 App 加；再按一次变回原本的单位 */
+function gmOff(back) {
+  v.rows.forEach(r => { if (back && r.u0) r.u = r.u0; delete r.u0; });
+  if (!v.W && v.W0) v.W = v.W0;
+  delete v.W0; delete v.gm;
+}
+$('#gm').onclick = () => {
+  if (v.gm) gmOff(true);
+  else { v.rows.forEach(r => { r.u0 = r.u; r.u = 'gm'; }); v.W0 = v.W; v.W = ''; v.gm = true; }
+  touch(); draw();
+};
+
 /* ---------- 点击 ---------- */
 $('#rows').addEventListener('click', e => {
   const c = e.target.closest('[data-f]'), u = e.target.closest('[data-u]'), n = e.target.closest('[data-row]');
   if (c) { unYel(`row.${c.dataset.i}.${c.dataset.f}`); setPad(true); cur = { t: 'row', i: +c.dataset.i, f: c.dataset.f }; draw(true); }
-  else if (u) { const r = v.rows[+u.dataset.u]; r.u = UNITS[(UNITS.indexOf(r.u) + 1) % UNITS.length]; touch(); draw(); }
+  else if (u) { const r = v.rows[+u.dataset.u]; if (v.gm) gmOff(false); r.u = UNITS[(UNITS.indexOf(r.u) + 1) % UNITS.length]; touch(); draw(); }
   else if (n) rowMenu(+n.dataset.row);
 });
 $('#tot').addEventListener('click', e => {
