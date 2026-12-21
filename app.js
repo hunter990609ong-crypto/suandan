@@ -14,7 +14,7 @@ const store = {
   save(d) { const s = JSON.stringify(d); if (N) return N.save(s); try { localStorage.setItem('sd', s); return true; } catch (e) { return false; } }
 };
 const today = () => { const d = new Date(); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map(x => String(x).padStart(2, '0')).join('/'); };
-const nRow = u => ({ q: '', u: u || 'gm', p: '', t: '' });
+const nRow = u => ({ q: '', u: u || 'gm', p: '', t: '', g: '' });
 const nUp = () => ({ k: '', w: '', pct: '', pure: '' });
 const nSet = () => ({ k: '', w: '', tael: '', chq: false, pct: '', direct: '', amt: '' });
 const blank = () => ({ id: Date.now(), cust: '', rate: '', up: false, no: '', date: today(), rows: [nRow()], W: '', sub: '', ups: [nUp()], sets: [nSet()], round: '', rs: '', total: '', chk: {} });
@@ -55,7 +55,7 @@ function draw(scroll) {
   $('#meta').innerHTML = v.rate ? `<em>× ${three(v.rate)}%</em>` : '';
   $('#rows').innerHTML = v.rows.map((r, i) => {
     const on = cur.t === 'row' && cur.i === i;
-    const c = f => `<div class="cell${at('row', i, f) ? ' cur' : ''}" data-i="${i}" data-f="${f}"><span>${esc(r[f])}</span></div>`;
+    const c = f => `<div class="cell${at('row', i, f) ? ' cur' : ''}" data-i="${i}" data-f="${f}">${f === 'q' && r.u !== 'gm' ? `<span class="pg${r.g ? '' : ' no'}${at('row', i, 'g') ? ' on' : ''}" data-i="${i}" data-f="g">${r.g || at('row', i, 'g') ? `(${esc(r.g || '')}gm)` : '＋重量'}</span>` : ''}<span>${esc(r[f])}</span></div>`;
     const half = !r.t && ((r.q && !r.p) || (!r.q && r.p));
     const t = r.t ? (at('row', i, 't') ? commas(r.t) : fmt(o.lines[i])) : o.lines[i] !== null ? fmt(o.lines[i]) : half && !on ? (r.q ? '缺单价' : '缺数量') : '';
     return `<div class="r${on ? ' on' : ''}"><button class="no" data-row="${i}" aria-label="第${i + 1}行选项">${i + 1}</button>${c('q')}<button class="u" data-u="${i}">${r.u}</button>${c('p')}<div class="cell t${o.lines[i] === null && !r.t ? ' miss' : ''}${r.t ? ' man' : ''}${at('row', i, 't') ? ' cur' : ''}" data-i="${i}" data-f="t"><span>${t}</span></div></div>`;
@@ -246,12 +246,14 @@ const addRow = () => v.rows.push(nRow(v.rows[v.rows.length - 1].u));
 function move(k) {
   const L = v.rows.length - 1;
   if (cur.t === 'row') {
-    const { i, f } = cur, r = v.rows[i], has = r.q || r.p || r.t, F = ['q', 'p', 't'], down = { t: 'x', i: 0, f: 'W' };
+    const { i, f } = cur, r = v.rows[i], has = r.q || r.p || r.t, F = r.u === 'gm' ? ['q', 'p', 't'] : ['g', 'q', 'p', 't'], down = { t: 'x', i: 0, f: 'W' };
+    if ((k === 'up' || k === 'down') && f === 'g') cur.f = 'q';
     if (k === 'next') {
-      if (f === 'q' && !(i === L && !has && L > 0)) cur = { t: 'row', i, f: 'p' };
+      if (f === 'g') cur = { t: 'row', i, f: 'q' };
+      else if (f === 'q' && !(i === L && !has && L > 0)) cur = { t: 'row', i, f: 'p' };
       else if (i === L && !has) cur = down;
       else { if (i === L) addRow(); cur = { t: 'row', i: i + 1, f: 'q' }; }
-    } else if (k === 'left' || k === 'right') cur.f = F[Math.max(0, Math.min(2, F.indexOf(f) + (k === 'left' ? -1 : 1)))];
+    } else if (k === 'left' || k === 'right') cur.f = F[Math.max(0, Math.min(F.length - 1, F.indexOf(f) + (k === 'left' ? -1 : 1)))];
     else if (k === 'up') cur.i = Math.max(0, i - 1);
     else if (i < L) cur.i++;
     else if (has) { addRow(); cur.i++; }
@@ -287,7 +289,7 @@ function gmOff(back) {
 }
 $('#gm').onclick = () => {
   if (v.gm) gmOff(true);
-  else { v.rows.forEach(r => { r.u0 = r.u; r.u = 'gm'; }); v.W0 = v.W; v.W = ''; v.gm = true; }
+  else { v.rows.forEach(r => { if (r.u !== 'gm' && P(r.g)) return; r.u0 = r.u; r.u = 'gm'; }); /* 已经填了重量的行照旧按件算 */ v.W0 = v.W; v.W = ''; v.gm = true; }
   touch(); draw();
 };
 
@@ -295,7 +297,7 @@ $('#gm').onclick = () => {
 $('#rows').addEventListener('click', e => {
   const c = e.target.closest('[data-f]'), u = e.target.closest('[data-u]'), n = e.target.closest('[data-row]');
   if (c) { unYel(`row.${c.dataset.i}.${c.dataset.f}`); setPad(true); cur = { t: 'row', i: +c.dataset.i, f: c.dataset.f }; draw(true); }
-  else if (u) { const r = v.rows[+u.dataset.u]; if (v.gm) gmOff(false); r.u = UNITS[(UNITS.indexOf(r.u) + 1) % UNITS.length]; touch(); draw(); }
+  else if (u) { const r = v.rows[+u.dataset.u]; if (v.gm) gmOff(false); r.u = UNITS[(UNITS.indexOf(r.u) + 1) % UNITS.length]; if (r.u === 'gm' && cur.t === 'row' && cur.f === 'g') cur.f = 'q'; touch(); draw(); }
   else if (n) rowMenu(+n.dataset.row);
 });
 $('#tot').addEventListener('click', e => {
@@ -419,7 +421,7 @@ function records(q = '') {
 function text() {
   o = compute(v);
   const s = [v.cust || '', ''];
-  v.rows.forEach((r, i) => { if (o.lines[i] !== null) s.push(r.t || !r.q || !r.p ? `${i + 1}. ${r.q ? r.q + r.u + ' ' : ''}= ${fmt(o.lines[i])}` : `${i + 1}. ${r.q}${r.u} × ${r.p} = ${fmt(o.lines[i])}`); });
+  v.rows.forEach((r, i) => { if (o.lines[i] !== null) s.push(r.t || !r.q || !r.p ? `${i + 1}. ${r.q ? r.q + r.u + ' ' : ''}= ${fmt(o.lines[i])}` : `${i + 1}. ${r.q}${r.u}${r.u !== 'gm' && r.g ? `(${r.g}gm)` : ''} × ${r.p} = ${fmt(o.lines[i])}`); });
   s.push('', `Subtotal: ${fmt(o.sub)}`);
   o.ups.forEach((u, i) => { if (u.w) s.push(`${v.ups[i].k || 916} ${fmt(u.w)}gm` + (u.pure !== null ? `，Pure Gold ${fmt(u.pure)}gm` : '')); });
   o.sets.forEach((x, i) => { if (x.amt !== null) s.push(`${v.sets[i].k || 916} ${x.w !== null ? fmt(x.w) + 'gm ' : ''}${x.rate !== null ? '@ ' + fmt(x.rate) + '/gm ' : ''}= ${fmt(x.amt)}`); });

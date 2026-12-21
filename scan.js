@@ -5,13 +5,13 @@ function prompt() {
   const names = db.custs.map(c => c.name + (c.alias ? `（${c.alias}）` : '')).join('；');
   return `请读这张手写的 JM 单，把手写的数字照抄下来。不要自己计算，不要更正单上的错。
 ${PH}，里面是 JSON，不要写别的字。格式（这是格式说明，尖括号换成单上的内容）：
-{"sd":1,"cust":"<顾客>","rows":[["<Quantity 数字>","<单位>","<Unit Price 数字>","<Total 数字>"]],"weight":"<总重量>","sub":"<Subtotal>","gold":[["<Type of Gold>","<Weight>","<Pure Gold>","<Rate>","<金额 RM.仙>"]],"total":"<Total RM>","unsure":["<看不清的格子>"]}
+{"sd":1,"cust":"<顾客>","rows":[["<Quantity 数字>","<单位>","<Unit Price 数字>","<Total 数字>","<括号里的重量>"]],"weight":"<总重量>","sub":"<Subtotal>","gold":[["<Type of Gold>","<Weight>","<Pure Gold>","<Rate>","<金额 RM.仙>"]],"total":"<Total RM>","unsure":["<看不清的格子>"]}
 规则：
-1. 每一项一行，照单上的顺序。单位只用 gm、pcs、K、尺。数量后面写 gm 就是 gm；写 K 就是 K；写尺就是尺；只写件数（整数）就是 pcs；有两位小数的（如 18.37）一定是 gm。数字照写，9.50 不要写成 9.5。Description 里面写的重量（如 2.5gm）不是数量，不要抄。
+1. 每一项一行，照单上的顺序。单位只用 gm、pcs、K、尺。数量后面写 gm 就是 gm；写 K 就是 K；写尺就是尺；只写件数（整数）就是 pcs；有两位小数的（如 18.37）一定是 gm。数字照写，9.50 不要写成 9.5。Description 里面用括号写的重量（如 (2.47gm)），是这一项一共的重量，数字写进第 5 格；没有括号的重量（如 2.5gm）不是数量，不要抄，第 5 格留 ""。
 2. 数字只写数字，不要单位、逗号或 RM。没写的留 ""。Rounding（如 -0.19）不要当成一项。划掉的不要。
 3. weight 是整张单的总重量（通常写在 Subtotal 左边）；没写就留 ""。
 4. gold 是下面 Type of Gold 那个表，有写的每行都抄。
-5. 看不清的照最像的写，再放进 unsure：第 3 行数量写 "3q"，第 3 行单价写 "3p"，总重量写 "weight"，gold 第 1 行重量写 "g1w"，Rate 写 "g1r"。
+5. 看不清的照最像的写，再放进 unsure：第 3 行数量写 "3q"，第 3 行单价写 "3p"，第 3 行括号重量写 "3g"，总重量写 "weight"，gold 第 1 行重量写 "g1w"，Rate 写 "g1r"。
 6. cust 从这个名单选最像的，完整照抄（不要抄括号）；名单里没有就照单上写：${names}`;
 }
 
@@ -19,7 +19,7 @@ const AIS = ['Claude', 'ChatGPT', 'Gemini'];
 const ai = () => AIS.includes(db.ai) ? db.ai : 'Claude';
 
 /* ---------- 读答案 ---------- */
-const num = x => { const s = String(x == null ? '' : x).replace(/[,\s]|RM|gms?|pcs/gi, ''); return /^-?\d*\.?\d+$|^-?\d+\.$/.test(s) ? s.replace(/\.$/, '').replace(/^\./, '0.') : ''; };
+const num = x => { const s = String(x == null ? '' : x).replace(/[,\s()（）]|RM|gms?|pcs/gi, ''); return /^-?\d*\.?\d+$|^-?\d+\.$/.test(s) ? s.replace(/\.$/, '').replace(/^\./, '0.') : ''; };
 function parseScan(t) {
   if (!t || t.includes(PH)) return null; // 这是我们自己写的问题，不是答案
   t = t.replace(/[“”]/g, '"');
@@ -56,8 +56,10 @@ function applyScan(j) {
     if ([q, p, t].some(x => x[0] === '-')) { notes.push(`单上第 ${i + 1} 行是负数，没有填`); return; }
     const k = n.rows.length, row = Object.assign(nRow(realUnit(q, unit(r[1]))), { q: two(q), p: two(p) });
     if (!(q && p) && t) row.t = two(t); else if (t) chk['L' + k] = t;
+    const g = num(r[4]); if (g && g[0] !== '-' && row.u !== 'gm') row.g = two(g);
     n.rows.push(row);
     if (un.includes(`${i + 1}q`)) yel.push(`row.${k}.q`);
+    if (row.g && un.includes(`${i + 1}g`)) yel.push(`row.${k}.g`);
     if (un.includes(`${i + 1}p`)) yel.push(`row.${k}.p`);
   });
   if (!n.rows.length) n.rows.push(nRow());
@@ -85,8 +87,8 @@ function applyScan(j) {
     }
     return u;
   });
-  // 总重量：全部 gm 时由 App 加；有按件的才照单上填
-  const w = num(j.weight), allGm = n.rows.every(r => !r.q || r.u === 'gm') && n.rows.some(r => r.q);
+  // 总重量：全部 gm 时由 App 加；有按件又没写重量的才照单上填
+  const w = num(j.weight), allGm = compute(n).autoW !== null;
   const parts = [...ups, ...sets].map(x => C(x.w));
   if (!allGm) {
     if (w) n.W = two(w);

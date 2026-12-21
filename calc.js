@@ -48,7 +48,10 @@
       const t = P(r.t) ? C(r.t) : q && p ? r2(mul(q, p)) : null;
       o.lines.push(t);
       if (t !== null) { o.sub += t; o.any = true; }
-      if (q) { hasQ = true; if (r.u === 'gm') w += r2(q); else allGm = false; }
+      if (q) { // 按件、K、尺算的行，另外填了重量也加进总重
+        hasQ = true;
+        if (r.u === 'gm') w += r2(q); else if (P(r.g)) w += C(r.g); else allGm = false;
+      }
     }
     if (P(v.sub)) { o.sub = C(v.sub); o.any = true; }
     o.autoW = hasQ && allGm ? w : null;
