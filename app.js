@@ -88,7 +88,7 @@ ${ups}${sets}
 <button class="add" data-add>＋ 加一行</button><div class="l">Rounding</div><div class="rt o${rm2}${K('x', 0, 'round')}" ${D('x', 0, 'round')}>${re ? (v.rs === '+' ? '+' : '−') + commas(v.round) : showT ? (o.round === 0n ? '0' : (neg ? '−' : '+') + rm(ab)) : ''}</div><div class="z o${rm2}" ${D('x', 0, 'round')}>${showT && !re ? sen(ab) : ''}</div>
 <div class="l T rt" style="grid-column:1/5">Total</div>${money(v.total, showT ? o.total : null, 'x', 0, 'total', true, ' T')}`;
   if (scroll) { const e = $('#rows .on'); if (e) e.scrollIntoView({ block: 'nearest' }); const c = $('#tot .cur'); if (c) c.scrollIntoView({ block: 'nearest' }); }
-  $('#gm').textContent = v.gm ? '✓ 按重量算' : '按重量算'; $('#gm').className = v.gm ? 'on' : ''; $('#gm').setAttribute('aria-pressed', !!v.gm);
+  $('#gm').textContent = v.gm ? '✓ 全部算 gm' : '全部算 gm'; $('#gm').className = v.gm ? 'on' : ''; $('#gm').setAttribute('aria-pressed', !!v.gm);
   if (window.scanReady) banner();
   if (mode) drawLayer();
   fit();
@@ -279,7 +279,7 @@ function move(k) {
 }
 const go = id => { const [t, i, f] = id.split('.'); cur = { t, i: +i, f }; };
 
-/* 按重量算：所有行都当 gm，总重量由 App 加；再按一次变回原本的单位 */
+/* 全部算 gm：所有行都当 gm，总重量由 App 加；再按一次变回原本的单位 */
 function gmOff(back) {
   v.rows.forEach(r => { if (back && r.u0) r.u = r.u0; delete r.u0; });
   if (!v.W && v.W0) v.W = v.W0;
