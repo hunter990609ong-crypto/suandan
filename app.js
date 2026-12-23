@@ -6,6 +6,7 @@ const clone = x => JSON.parse(JSON.stringify(x));
 const UNITS = ['gm', 'pcs', 'K', '尺'];
 const SEED = []; // 网页版谁都打得开，所以不放顾客名单，要在手机上自己贴上
 const seedCust = ({ name, alias, rate, up }) => ({ name, alias, rate, up });
+const SY = (o, n) => { if (window.SYNC) SYNC.put(o, n); }; // 顾客名单改了，告诉网上（sync.js）
 
 /* ---------- 存取 ---------- */
 const N = window.Native;
@@ -157,7 +158,7 @@ function popOk() {
   } else {
     const ci = custOf();
     if (d.sv && i === 0 && ci >= 0 && d.pct && !d.pure) { // 存进顾客资料
-      db.custs[ci].rate = three(d.pct); v.rate = db.custs[ci].rate;
+      const o0 = clone(db.custs[ci]); db.custs[ci].rate = three(d.pct); v.rate = db.custs[ci].rate; SY(o0, db.custs[ci]);
       Object.assign(v.ups[i], { pct: '', pure: '' }); toast(`以后 ${v.cust} 都用 ${three(d.pct)}%`);
     } else Object.assign(v.ups[i], { pct: own, pure: d.pure });
   }
@@ -370,7 +371,7 @@ const useCust = c => {
   Object.assign(v, { cust: c.name, rate: c.rate, up: c.up }); db.dirty = true; persist(); close(); draw(); };
 function pickCust(edit) {
   mode = null;
-  $('#layer').innerHTML = `<div class="full" style="bottom:0;z-index:6"><div class="bar"><input class="txt" id="cq" autocomplete="off" autocapitalize="words" placeholder="${edit ? '找顾客' : '填顾客名'}" aria-label="顾客名"><button data-x="back">返回</button></div><div class="scroll sheet cl" id="cl"></div></div>`;
+  $('#layer').innerHTML = `<div class="full" style="bottom:0;z-index:6"><div class="bar"><input class="txt" id="cq" autocomplete="off" autocapitalize="words" placeholder="${edit ? '找顾客' : '填顾客名'}" aria-label="顾客名"><button data-x="back">返回</button></div>${window.SYNC && SYNC.on() ? `<div class="sgb"><b>${SYNC.group()}</b><span id="sgs">${esc(SYNC.state())}</span></div>` : ''}<div class="scroll sheet cl" id="cl"></div></div>`;
   const q = $('#cq');
   const list = () => {
     const s = q.value.trim(), k = s.toLowerCase(), a = { back: () => { close(); draw(); }, add: () => editCust(null, edit, s) };
@@ -387,7 +388,7 @@ function editCust(i, edit, name0) {
   const c = i === null ? { name: name0 || '', alias: '', rate: '', up: false } : db.custs[i];
   sheet(`<h3>${i === null ? '加新顾客' : '改顾客'}</h3><label class="lab" for="cn">完整名字</label><input class="txt" id="cn" autocapitalize="words" value="${esc(c.name)}"><label class="lab" for="ca">简称或中文名（可以不填）</label><input class="txt" id="ca" value="${esc(c.alias || '')}"><label class="lab" for="cr">折算率 %</label><input class="txt" id="cr" inputmode="decimal" placeholder="例如 935" value="${three(c.rate)}"><label class="ck"><input type="checkbox" id="cu"${c.up ? ' checked' : ''}>尾数一律进位（+）</label>
 <div class="bt"><button class="btn${i === null ? '' : ' bad'}" data-x="l">${i === null ? '取消' : '删除'}</button><button class="btn ok" data-x="s">保存</button></div>`, {
-    l: () => { if (i !== null) { if (acts.sure) { db.custs.splice(i, 1); persist(); return pickCust(edit); } acts.sure = 1; $('[data-x=l]').textContent = '再按一次删除'; } else pickCust(edit); },
+    l: () => { if (i !== null) { if (acts.sure) { db.custs.splice(i, 1); SY(c, null); persist(); return pickCust(edit); } acts.sure = 1; $('[data-x=l]').textContent = '再按一次删除'; } else pickCust(edit); },
     s: () => {
       const name = $('#cn').value.trim(), rate = $('#cr').value.trim().replace(',', '.');
       if (!name) return toast('还没写名字');
@@ -395,6 +396,7 @@ function editCust(i, edit, name0) {
       if (db.custs.some((k, j) => j !== i && k.name.toLowerCase() === name.toLowerCase())) return toast('已经有这个顾客');
       const n = { name, alias: $('#ca').value.trim(), rate, up: $('#cu').checked };
       if (i === null) db.custs.push(n); else db.custs[i] = n;
+      SY(i === null ? null : c, n);
       if (i === null && !edit) return useCust(n);
       if (i !== null && v.cust === c.name) { Object.assign(v, { cust: name, rate, up: n.up }); db.dirty = true; }
       persist(); draw(); pickCust(true);
@@ -442,13 +444,16 @@ function text() {
 }
 $('#menu').onclick = () => {
   const need = f => () => { if (!o.has || o.need) { close(); return toast(o.need ? '还缺 Rate' : '还没有算好的数'); } f(); };
-  menu('菜单' + (N && N.ver ? '　版本 ' + N.ver() : ''), [
+  const S = window.SYNC, on = S && S.on();
+  menu('菜单' + (on ? '　' + S.group() : '') + (N && N.ver ? '　版本 ' + N.ver() : ''), [
     ['记录', () => { close(); records(); }],
     ['检查单（对单上写的数字）', need(() => { close(); setPad(true); mode = 'check'; ci = 0; drawLayer(); })],
     ['发去 WhatsApp 或其他 App', need(() => { close(); if (N) N.share(text()); })],
     ['复制结果', need(() => { close(); if (N) N.copy(text()); else if (navigator.clipboard) navigator.clipboard.writeText(text()); toast('已复制'); })],
     ['顾客折算率', () => pickCust(true)],
     ['贴上顾客名单', importCust],
+    ...(S ? [['换 JMA / JMB', () => { close(); S.pick(); }]] : []),
+    ...(on ? [['改动记录', () => { close(); S.log(); }]] : []),
     ['检查更新', () => { close(); if (N && N.update) N.update(true); }]
   ]);
 };
@@ -457,15 +462,15 @@ function importCust() {
   sheet(`<h3>贴上顾客名单</h3><label class="lab" for="il">一行一个：名字 | 简称 | 折算率 | +（尾数一律进位才写 +）</label><textarea class="txt" id="il" style="height:190px;padding:10px 14px;font-size:16px"></textarea><div class="bt"><button class="btn" data-x="c">取消</button><button class="btn ok" data-x="s">加进去</button></div>`, {
     c: close,
     s: () => {
-      let n = 0, bad = 0;
+      let n = 0, bad = 0; const ch = [];
       $('#il').value.split('\n').map(x => x.trim()).filter(Boolean).forEach(l => {
         const [name, alias = '', rate = '', up = ''] = l.split('|').map(x => x.trim());
         if (!name || !/^\d{1,4}(\.\d{1,2})?$/.test(rate) || +rate <= 0 || +rate > 1000) { bad++; return; }
         const c = { name, alias, rate, up: up === '+' }, i = db.custs.findIndex(k => k.name.toLowerCase() === name.toLowerCase());
-        if (i >= 0) db.custs[i] = c; else db.custs.push(c); n++;
+        ch.push([i >= 0 ? db.custs[i] : null, c]); if (i >= 0) db.custs[i] = c; else db.custs.push(c); n++;
       });
       if (!n) return toast('没有读到顾客');
-      persist(); close(); draw(); toast(`加了 ${n} 个顾客` + (bad ? `，${bad} 行看不懂` : ''));
+      if (window.SYNC) SYNC.many(ch); persist(); close(); draw(); toast(`加了 ${n} 个顾客` + (bad ? `，${bad} 行看不懂` : ''));
     }
   });
 }
@@ -475,4 +480,9 @@ window.onBack = () => { if ($('#layer').innerHTML) { close(); draw(); return tru
 window.onPause = () => persist();
 window.addEventListener('resize', () => { if (mode) drawLayer(); fit(); });
 setPad(true);
+window.APP = {
+  get db() { return db; }, esc, three, toast, menu, close, sheet,
+  setCusts(cs) { db.custs = cs; persist(); const q = $('#cq'); if (q && q.oninput) q.oninput(); }, // 开着的单不改，免得数字自己变
+  full(title, html, a) { mode = null; $('#layer').innerHTML = `<div class="full" style="bottom:0;z-index:6"><div class="bar"><span>${esc(title)}</span><button data-x="back">返回</button></div><div class="scroll sheet cl" style="padding:0">${html}</div></div>`; acts = Object.assign({ back: () => { close(); draw(); } }, a || {}); }
+};
 window.scanReady = true;

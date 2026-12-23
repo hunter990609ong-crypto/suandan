@@ -65,7 +65,7 @@ function askUpload(local) {
 function join(change) {
   const joined = !!(auth && auth.currentUser && me);
   let g = G || 'A';
-  const html = () => `<div class="full" style="bottom:0;z-index:9;background:#f3f5f4"><div class="bar"><span>${change ? '换 JMA / JMB' : '算单'}</span>${change || !navigator.onLine ? '<button data-x="no">' + (change ? '返回' : '先不用') + '</button>' : ''}</div>
+  const html = () => `<div class="full" style="bottom:0;z-index:9;background:#f3f5f4"><div class="bar"><span>${change ? '换 JMA / JMB' : '算单'}</span><button data-x="no">${change ? '返回' : '先不用'}</button></div>
 <div class="scroll" style="padding:18px 20px"><h3 style="text-align:center;font-size:22px;margin:6px 0 2px">你是哪一组？</h3><div style="text-align:center;color:#5b6a64;font-size:14px;margin-bottom:16px">选了就用这一组的顾客名单</div>
 <div class="jg"><button class="${g === 'A' ? 'on' : ''}" data-x="ga">JMA<small>JMA 的顾客</small></button><button class="${g === 'B' ? 'on' : ''}" data-x="gb">JMB<small>JMB 的顾客</small></button></div>
 ${joined ? '' : `<label class="lab" for="jn">你的名字（改动记录用）</label><input class="txt" id="jn" autocomplete="off" value="${esc(me)}"><label class="lab" for="jp">公司密码（跟 JM 工钱网页一样）</label><input class="txt" id="jp" type="password" autocomplete="off">`}
