@@ -56,7 +56,7 @@ input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px
 .t.skip{opacity:.35}
 #pick{display:none}
 #pickl{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line)}
-.ios #album,.ios #tip-and{display:none}.ios #pickl{background:var(--gold);border-color:var(--gold);color:#fff;font-weight:600}
+.ios #album,.ios #tip-and{display:none}.ios #pickl{flex:1;justify-content:center;min-height:52px;font-size:18px;background:var(--gold);border-color:var(--gold);color:#fff;font-weight:600}
 </style>
 <section>
 <h2>1. 相片</h2>
@@ -68,7 +68,7 @@ input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px
   <button id="clear">全部清除</button>
 </div>
 <div id="ask" class="row" hidden style="margin-top:10px;padding:12px;border:2px solid var(--gold);border-radius:10px"><span id="askt" style="flex:1 1 100%"></span><button class="go" id="askall">全部放进去</button><button id="asksome">不要这些</button></div>
-<p class="mut" id="tip-ios" hidden>一次选很多张：按「选相片」→「照片图库」，手指按住一张往旁边拖，就会连着选，最后按右上角完成。</p>
+<p class="mut" id="tip-ios" hidden>按「选相片」后，先去「相簿」（新版叫「精选集」）打开 WhatsApp 相簿。手指按住一张，往旁边拖再往下拖，就会连着选，选好按右上角完成。</p>
 <div id="saved" class="row mut" hidden style="margin-top:8px"><span id="savedt"></span><button id="other">换相册</button></div>
 <p class="mut" id="tip-and">第一次按「选整个相册」：点左上角 ☰ 选你的手机 → Android → media → com.whatsapp → WhatsApp → Media → WhatsApp Images，按「使用此文件夹」→「允许」。以后会记住，按一下就好。只会放进今天的相片。</p>
 <p class="mut" id="cnt">还没选相片。可以分几次选，会加在后面。</p>
@@ -99,6 +99,8 @@ const S = ms => new Promise(r => setTimeout(r, ms));
 const MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 let items = [], seq = 0, P = null, fontOk = false, bases = {};
 
+const IOS = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+if (IOS) { document.documentElement.classList.add('ios'); $('tip-ios').hidden = false; $('pickl').textContent = '选相片'; }
 const p2 = n => String(n).padStart(2, '0'), ymdOf = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 
 // 封面颜色：看日期算，全公司一样。一三五各一个颜色，下个礼拜同一天换下一个（香槟 → Tiffany → 祖母绿），前后两次不会同色；二跟一，四跟三，六日跟五
@@ -144,7 +146,8 @@ const sha = async f => [...new Uint8Array(await crypto.subtle.digest('SHA-1', aw
 const dated = n => (n.match(/(?:^|\D)(20\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))(?!\d)/) || [])[1];
 const addFiles = async (fs, album) => {
   const all = fs.length, ymd = day.replace(/-/g, ''), keep = [], doubt = [];
-  for (const f of fs) { // 只要今天的：文件名有日期的看文件名；没有日期又对不上的（iPhone 常见），问过才决定
+  if (IOS) keep.push(...fs); // iPhone 是自己一张张选的，文件名和时间又常常不准，选什么就放什么
+  else for (const f of fs) { // 只要今天的：文件名有日期的看文件名；没有日期又对不上的（iPhone 常见），问过才决定
     const m = dated(f.name);
     if (m) { if (m === ymd) keep.push(f); continue; }
     (ymdOf(new Date(f.lastModified)).replace(/-/g, '') === ymd ? keep : doubt).push(f);
@@ -245,7 +248,6 @@ const save = pdf => {
   const a = document.createElement('a'), u = URL.createObjectURL(pdf); a.href = u; a.download = fname(); document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 60000); return a.download;
 };
-if (/iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) { $('tip-ios').hidden = false; document.documentElement.classList.add('ios'); }
 base(th).then(loadAssets).catch(() => {}); // 先载入封面，生成时快一点
 }
 </script>
