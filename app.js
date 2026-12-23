@@ -442,13 +442,14 @@ function text() {
 }
 $('#menu').onclick = () => {
   const need = f => () => { if (!o.has || o.need) { close(); return toast(o.need ? '还缺 Rate' : '还没有算好的数'); } f(); };
-  menu('菜单', [
+  menu('菜单' + (N && N.ver ? '　版本 ' + N.ver() : ''), [
     ['记录', () => { close(); records(); }],
     ['检查单（对单上写的数字）', need(() => { close(); setPad(true); mode = 'check'; ci = 0; drawLayer(); })],
     ['发去 WhatsApp 或其他 App', need(() => { close(); if (N) N.share(text()); })],
     ['复制结果', need(() => { close(); if (N) N.copy(text()); else if (navigator.clipboard) navigator.clipboard.writeText(text()); toast('已复制'); })],
     ['顾客折算率', () => pickCust(true)],
-    ['贴上顾客名单', importCust]
+    ['贴上顾客名单', importCust],
+    ['检查更新', () => { close(); if (N && N.update) N.update(true); }]
   ]);
 };
 /* 贴上顾客名单：一行一个，用 | 分开：名字 | 简称 | 折算率 | + */

@@ -1,6 +1,7 @@
 'use strict';
 /* 在浏览器里代替 Android 那一层：存资料、拍照、分享、剪贴板。不会把任何资料传上网。 */
 (() => {
+  const VER = '1.8'; // 改版时跟 sw.js 一起改
   const idb = () => new Promise((ok, no) => { const r = indexedDB.open('suandan', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const tx = async (mode, f) => { const d = await idb(); return new Promise((ok, no) => { const t = d.transaction('p', mode), q = f(t.objectStore('p')); t.oncomplete = () => { d.close(); ok(q && q.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }); };
   const mem = {}; // 刚拍的照片，分享时要马上拿得到
@@ -55,6 +56,22 @@
     send,
     paste() { let p; try { p = navigator.clipboard.readText(); } catch (e) { return askPaste(); } p.then(t => onClip(t), askPaste); },
     photo: async n => { const b = await get(n); return b ? URL.createObjectURL(b) : ''; },
+    ver: () => VER,
+    update(manual) { // 有网络就拿最新版本，拿到了自动重开
+      const sw = navigator.serviceWorker; if (!sw) return manual && onNative('这个浏览器不能更新');
+      sw.getRegistration().then(r => {
+        if (!r) return manual && onNative('请从桌面的图标打开再更新');
+        let done = false; const go = () => { if (done) return; done = true; save(); sessionStorage.setItem('upd', VER); location.reload(); };
+        sw.addEventListener('controllerchange', go);
+        if (manual) onNative('检查中…');
+        r.update().then(() => {
+          const w = r.installing || r.waiting;
+          if (!w) return manual && onNative('已经是最新版 ' + VER);
+          onNative('有新版本，正在更新…');
+          if (w.state === 'activated') go(); else w.addEventListener('statechange', () => { if (w.state === 'activated') go(); });
+        }, () => manual && onNative('没有网络，等一下再试'));
+      });
+    },
     keep(names) { const k = JSON.parse(names); tx('readonly', s => s.getAllKeys()).then(all => all.filter(n => !k.includes(n)).forEach(n => tx('readwrite', s => s.delete(n)))).catch(() => {}); }
   };
 
@@ -62,6 +79,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
   document.addEventListener('gesturestart', e => e.preventDefault());
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+  addEventListener('load', () => { const u = sessionStorage.getItem('upd'); if (u) { sessionStorage.removeItem('upd'); if (u !== VER) onNative('已经更新到 ' + VER); } });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
   const app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
