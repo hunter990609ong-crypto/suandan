@@ -108,7 +108,8 @@ function drawLayer() {
       del = v.sets.length > 1 || v.sets[0].w || v.sets[0].tael || v.sets[0].direct || v.sets[0].amt;
     } else {
       const w = o.ups[pop.i].w, x = clone(v); Object.assign(x.ups[pop.i], d);
-      h = `<div class="fr">%${bx('pct')}</div><div class="fr">或直接填纯金${bx('pure', 1)}</div>`;
+      const ci = custOf(), can = pop.i === 0 && ci >= 0 && !d.pure && d.pct && three(d.pct) !== three(db.custs[ci].rate);
+      h = `<div class="fr">%${bx('pct')}</div>${can ? `<button class="fr ck2" data-x="sv" role="switch" aria-checked="${!!d.sv}"><span>以后这个顾客都用 ${three(d.pct)}%<small>原本 ${three(db.custs[ci].rate)}%</small></span><i class="sw${d.sv ? ' on' : ''}"></i></button>` : ''}<div class="fr">或直接填纯金${bx('pure', 1)}</div>`;
       const p = compute(x).ups[pop.i].pure;
       res = `<span>${w !== null ? fmt(w) + ' gm' : '纯金'}</span><b${d.pure ? ' class="man"' : ''}>${p !== null ? fmt(p) + ' gm' : ''}</b>`;
       del = v.ups.length > 1;
@@ -135,6 +136,7 @@ function items() {
   if (o.has && !o.need) a.push(['tot', 'Total', o.total]);
   return a;
 }
+const custOf = () => v.cust ? db.custs.findIndex(c => c.name === v.cust) : -1;
 function openPop(t, i) {
   setPad(true);
   cur = { t, i, f: t === 'set' ? 'R' : 'P' };
@@ -152,7 +154,13 @@ function popOk() {
     if (d.tael && !d.pct && !d.direct) return toast('还没输入 %');
     Object.assign(v.sets[i], { tael: d.tael, chq: d.chq, pct: d.tael ? own : '', direct: d.direct });
     if (o.sets[i].w === null) cur = { t: 'set', i, f: 'w' };
-  } else Object.assign(v.ups[i], { pct: own, pure: d.pure });
+  } else {
+    const ci = custOf();
+    if (d.sv && i === 0 && ci >= 0 && d.pct && !d.pure) { // 存进顾客资料
+      db.custs[ci].rate = three(d.pct); v.rate = db.custs[ci].rate;
+      Object.assign(v.ups[i], { pct: '', pure: '' }); toast(`以后 ${v.cust} 都用 ${three(d.pct)}%`);
+    } else Object.assign(v.ups[i], { pct: own, pure: d.pure });
+  }
   touch(); close(); draw(true);
 }
 function popDel() {
@@ -340,6 +348,7 @@ $('#layer').addEventListener('click', e => {
   if (x === 'gok') return popOk();
   if (x === 'pdel') return popDel();
   if (x === 'chq') { pop.d.chq = !pop.d.chq; return drawLayer(); }
+  if (x === 'sv') { pop.d.sv = !pop.d.sv; return drawLayer(); }
   if (acts[x]) acts[x]();
 });
 function shift(i, d) { // 插入或删除一行后，单上写的工钱和黄色格跟着移
@@ -356,7 +365,9 @@ function rowMenu(i) {
 
 /* 顾客 */
 $('#nm').onclick = () => pickCust();
-const useCust = c => { Object.assign(v, { cust: c.name, rate: c.rate, up: c.up }); db.dirty = true; persist(); close(); draw(); };
+const useCust = c => {
+  if (v.sc && v.sc.newc) { v.sc.notes = v.sc.notes.filter(n => !n.startsWith('找不到顾客')); delete v.sc.newc; }
+  Object.assign(v, { cust: c.name, rate: c.rate, up: c.up }); db.dirty = true; persist(); close(); draw(); };
 function pickCust(edit) {
   mode = null;
   $('#layer').innerHTML = `<div class="full" style="bottom:0;z-index:6"><div class="bar"><input class="txt" id="cq" autocomplete="off" autocapitalize="words" placeholder="${edit ? '找顾客' : '填顾客名'}" aria-label="顾客名"><button data-x="back">返回</button></div><div class="scroll sheet cl" id="cl"></div></div>`;

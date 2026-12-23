@@ -46,7 +46,7 @@ function applyScan(j) {
   const keep = { id: v.id, photo: v.photo, date: v.date }, n = Object.assign(blank(), keep), yel = [], notes = [];
   const un = (Array.isArray(j.unsure) ? j.unsure : []).map(String), chk = {};
   const c = findCust(j.cust);
-  if (c) Object.assign(n, { cust: c.name, rate: c.rate, up: c.up }); else notes.push(j.cust ? `找不到顾客「${j.cust}」，请自己选` : '没读到顾客名，请自己选');
+  if (c) Object.assign(n, { cust: c.name, rate: c.rate, up: c.up }); else notes.push(j.cust ? `找不到顾客「${j.cust}」，是新顾客就按「加新顾客」` : '没读到顾客名，请自己选');
   const two = s => { const p = s.split('.'); return p[1] && p[1].length > 2 ? p[0] + '.' + p[1].slice(0, 2) : s; };
   n.rows = [];
   j.rows.forEach((r, i) => {
@@ -95,9 +95,10 @@ function applyScan(j) {
     else if (parts.length && parts.every(x => x !== null)) n.W = fmt(parts.reduce((a, b) => a + b, 0n)).replace(/,/g, '');
     if (un.includes('weight')) yel.push('x.0.W');
   } else if (w) { const a = compute(n).autoW; if (a !== C(w)) notes.push(`总重量单上写 ${w}，加起来是 ${fmt(a)}`); }
+  if (!c && String(j.cust || '').trim()) n.sc0 = String(j.cust).trim();
   if (num(j.sub)) chk.sub = num(j.sub);
   if (num(j.total)) chk.tot = num(j.total);
-  n.chk = chk; n.sc = { yel, notes, tot: !!chk.tot };
+  n.chk = chk; n.sc = { yel, notes, tot: !!chk.tot }; if (n.sc0) { n.sc.newc = n.sc0; delete n.sc0; }
   db.wait = false; if (N) N.waiting(false);
   v = n; db.dirty = true; cur = { t: 'x', i: 0, f: 'total' }; ci = 0;
   persist(); close(); draw(); setPad(false);
@@ -119,7 +120,7 @@ function banner() {
     bad.forEach(([k, n, c]) => { const w = C(v.chk[k]), d = w - c; L.push(`${n} 单上写 ${fmt(w).replace(/\.00$/, '')}，${d > 0n ? '多' : '少'} ${fmt(d < 0n ? -d : d)}`); });
     if (v.sc.yel.length) L.push(`黄色 ${v.sc.yel.length} 格看不清楚，请对一次`);
     const more = L.length - 4;
-    B.innerHTML = `<div data-s="chk">${L.slice(0, more > 0 ? 3 : 4).join('<br>')}${more > 0 ? `<br>还有 ${more + 1} 个，按这里看` : ''}</div>${v.photo ? '<button data-s="photo">看照片</button>' : ''}<button data-s="x" class="xx" aria-label="关掉">✕</button>`;
+    B.innerHTML = `<div data-s="chk">${L.slice(0, more > 0 ? 3 : 4).join('<br>')}${more > 0 ? `<br>还有 ${more + 1} 个，按这里看` : ''}</div>${v.sc.newc && !v.cust ? '<button data-s="addc">加新顾客</button>' : ''}${v.photo ? '<button data-s="photo">看照片</button>' : ''}<button data-s="x" class="xx" aria-label="关掉">✕</button>`;
   } else B.innerHTML = '';
   B.style.display = B.innerHTML ? 'flex' : 'none';
   if (v.sc) v.sc.yel.forEach(id => {
@@ -131,6 +132,7 @@ $('#ban').addEventListener('click', e => {
   const b = e.target.closest('[data-s]'); if (!b) return;
   const s = b.dataset.s;
   if (s === 'photo') photo();
+  if (s === 'addc') editCust(null, false, v.sc.newc);
   if (s === 'paste') paste();
   if (s === 'again') { if (v.photo) N && N.send(v.photo, prompt(), ai()); else scanMenu(); }
   if (s === 'x') { if (db.wait) { db.wait = false; if (N) N.waiting(false); } else v.sc = null; touch(); draw(); }
