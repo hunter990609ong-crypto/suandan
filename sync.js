@@ -70,7 +70,7 @@ function join(change) {
 <div class="jg"><button class="${g === 'A' ? 'on' : ''}" data-x="ga">JMA<small>JMA 的顾客</small></button><button class="${g === 'B' ? 'on' : ''}" data-x="gb">JMB<small>JMB 的顾客</small></button></div>
 ${joined ? '' : `<label class="lab" for="jn">你的名字（改动记录用）</label><input class="txt" id="jn" autocomplete="off" value="${esc(me)}"><label class="lab" for="jp">公司密码（跟 JM 工钱网页一样）</label><input class="txt" id="jp" type="password" autocomplete="off">`}
 <button class="btn ok" style="height:52px;font-size:19px;margin-top:8px" data-x="go">${change ? '换过去' : '进去'}</button>
-<div style="text-align:center;color:#5b6a64;font-size:13px;margin-top:10px">${navigator.onLine ? (change ? '' : '之后打开直接进去，不会再问') : '第一次要有网络才进得去'}</div></div></div>`;
+<div id="je" style="text-align:center;color:#a3150f;font-size:15px;margin-top:10px;font-weight:600"></div><div style="text-align:center;color:#5b6a64;font-size:13px;margin-top:6px">${navigator.onLine ? (change ? '' : '之后打开直接进去，不会再问') : '第一次要有网络才进得去'}</div></div></div>`;
   const draw = () => { $('#jl').innerHTML = html(); };
   let box = $('#jl'); if (!box) { box = document.createElement('div'); box.id = 'jl'; document.body.appendChild(box); }
   box.onclick = async e => {
@@ -84,18 +84,17 @@ ${joined ? '' : `<label class="lab" for="jn">你的名字（改动记录用）</
     if (!name) return A.toast('还没写名字'); if (name.length > 40) return A.toast('名字太长');
     if (!code) return A.toast('还没写公司密码');
     if (!navigator.onLine) return A.toast('没有网络，等一下再试');
-    x.disabled = true; x.textContent = '进去中…';
+    x.disabled = true; x.textContent = '进去中…'; $('#je').textContent = '';
     try { await signUp(name, code); G = g; me = name; LS.set('sdg', G); LS.set('sdn', me); box.remove(); first = true; listen(); A.toast('好了，现在用 ' + GN(G) + ' 的名单'); }
-    catch (err) { x.disabled = false; x.textContent = '进去'; A.toast(/permission/.test(err.code || '') ? '密码不对，或者这个名字已经有人用（可以加号码，例如 Ali2）' : '进不去（' + (err.code || err.message) + '）'); }
+    catch (err) { x.disabled = false; x.textContent = '进去'; const m = /permission/.test(err.code || '') ? '公司密码不对，请再检查一次' : '进不去：' + (err.code || err.message); $('#je').textContent = m; A.toast(m); }
   };
   draw();
 }
 
-async function signUp(name, code) { // 跟 JM 工钱网页一样：用哪边的密码进来，就是哪边的人，对不对由网上的规则核对
-  const { signInAnonymously, writeBatch, doc, serverTimestamp } = F;
-  const u = auth.currentUser || (await signInAnonymously(auth)).user, key = name.toLowerCase();
-  const go = async t => { const b = writeBatch(fs); b.set(doc(fs, 'names', key), { uid: u.uid }); b.set(doc(fs, 'members', u.uid), { name, key, code, removed: false, at: serverTimestamp(), ...(t ? { team: t } : {}) }); await b.commit(); };
-  try { await go(''); } catch (e) { if (!/permission/.test(e.code || '')) throw e; await go('B'); }
+async function signUp(name, code) { // 用公司密码进来（JMA 或 JMB 的密码都可以），对不对由网上的规则核对；不占工钱网页的名字
+  const { signInAnonymously, setDoc, doc, serverTimestamp } = F;
+  const u = auth.currentUser || (await signInAnonymously(auth)).user;
+  await setDoc(doc(fs, 'sdm', u.uid), { name, code, removed: false, at: serverTimestamp() });
 }
 
 /* 改动记录 */
