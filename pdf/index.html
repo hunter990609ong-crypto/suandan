@@ -30,6 +30,7 @@ h2{font-size:18px;margin:0 0 10px}
 #gate button{width:100%;min-height:52px;margin-top:20px;font-size:18px}
 #gerr{color:light-dark(#a3150f,#ff9b90);font-weight:600;min-height:24px;margin:12px 0 0;text-align:center}
 [hidden]{display:none!important}
+input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -45,29 +46,6 @@ h2{font-size:18px;margin:0 0 10px}
 <h1>JM 相片转 PDF</h1>
 
 <style>
-#cv{width:100%;aspect-ratio:3/1;object-fit:cover;object-position:top;border-radius:10px;display:block;background:var(--line)}
-.sw{display:flex;gap:8px}.sw label{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px}
-.sw i{width:18px;height:18px;border-radius:50%;display:inline-block}
-input[type=date],input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
-</style>
-<section>
-<h2>1. 封面</h2>
-<img id="cv" alt="封面预览">
-<div class="row" style="margin-top:10px">
-  <div class="sw" id="themes">
-    <label><input type="radio" name="th" value="cream" id="th-cream" checked><i style="background:#e8d3b0"></i>香槟</label>
-    <label><input type="radio" name="th" value="emerald" id="th-emerald"><i style="background:#0e4a2c"></i>祖母绿</label>
-    <label><input type="radio" name="th" value="tiffany" id="th-tiffany"><i style="background:#81d8d0"></i>Tiffany</label>
-  </div>
-</div>
-<div class="row" style="margin-top:10px">
-  <input type="date" id="dt" aria-label="日期">
-  <label class="row"><input type="checkbox" id="tamb">(Tambahan)</label>
-  <label class="row"><input type="checkbox" id="nocover">不要封面</label>
-</div>
-</section>
-
-<style>
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:10px}
 .t{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1}
 .t img{width:100%;height:100%;object-fit:cover;display:block}
@@ -77,27 +55,22 @@ input[type=date],input[type=text]{min-height:44px;border:1px solid var(--line);b
 .t .mv button{min-height:30px;width:36px;padding:0;background:#000a;color:#fff;border:0}
 .t.skip{opacity:.35}
 #pick{display:none}
+#pickl{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line)}
+.ios #album,.ios #tip-and{display:none}.ios #pickl{background:var(--gold);border-color:var(--gold);color:#fff;font-weight:600}
 </style>
 <section>
-<h2>2. 相片</h2>
+<h2>1. 相片</h2>
 <div class="row">
-  <label for="pick" class="go" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--gold);color:#fff;font-weight:600">选相片</label>
+  <button class="go" id="album">选整个相册</button>
+  <label for="pick" id="pickl">选几张相片</label>
   <input type="file" id="pick" accept="image/*" multiple>
-  <select id="sort" aria-label="排序">
-    <option value="name">按文件名排</option>
-    <option value="time">按时间排</option>
-    <option value="pick">按选的顺序</option>
-  </select>
+  <input type="file" id="dir" webkitdirectory hidden>
   <button id="clear">全部清除</button>
-</div>
-<div class="row mut" style="margin-top:8px">
-  <label class="row"><input type="checkbox" id="dedup" checked>去掉重复相片</label>
-  <label class="row"><input type="checkbox" id="tall" checked>去掉竖的日期图</label>
-  <label class="row"><input type="checkbox" id="onlyday" checked>只要封面那一天的相片</label>
 </div>
 <div id="ask" class="row" hidden style="margin-top:10px;padding:12px;border:2px solid var(--gold);border-radius:10px"><span id="askt" style="flex:1 1 100%"></span><button class="go" id="askall">全部放进去</button><button id="asksome">不要这些</button></div>
 <p class="mut" id="tip-ios" hidden>一次选很多张：按「选相片」→「照片图库」，手指按住一张往旁边拖，就会连着选，最后按右上角完成。</p>
-<p class="mut" id="tip-and">一次选全部：按「选相片」后点右上角 ⋮ →「浏览」，打开 WhatsApp Images 文件夹，再点 ⋮ →「全选」。App 只会留下封面日期那一天的相片。</p>
+<div id="saved" class="row mut" hidden style="margin-top:8px"><span id="savedt"></span><button id="other">换相册</button></div>
+<p class="mut" id="tip-and">第一次按「选整个相册」：点左上角 ☰ 选你的手机 → Android → media → com.whatsapp → WhatsApp → Media → WhatsApp Images，按「使用此文件夹」→「允许」。以后会记住，按一下就好。只会放进今天的相片。</p>
 <p class="mut" id="cnt">还没选相片。可以分几次选，会加在后面。</p>
 <div id="grid"></div>
 </section>
@@ -106,15 +79,13 @@ input[type=date],input[type=text]{min-height:44px;border:1px solid var(--line);b
 #bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--gold)}
 </style>
 <section>
-<h2>3. 做 PDF</h2>
+<h2>2. 做 PDF</h2>
 <div class="row">
-  <input type="text" id="fname" value="JM Ready stock" aria-label="文件名" style="flex:1 1 200px">
+  <input type="text" id="fname" value="" aria-label="文件名" style="flex:1 1 200px">
   <span class="mut">.pdf</span>
 </div>
 <div class="row" style="margin-top:10px">
-  <button class="go" id="make">做 PDF</button>
-  <button id="save" disabled>存到手机</button>
-  <button id="share" disabled hidden>分享（WhatsApp）</button>
+  <button class="go" id="make" style="flex:1;min-height:52px;font-size:18px">生成 PDF 并保存到手机</button>
 </div>
 <div id="bar" style="margin-top:12px"><i></i></div>
 <p class="mut" id="msg">相片只在你的手机里处理，不会上传。</p>
@@ -126,14 +97,23 @@ input[type=date],input[type=text]{min-height:44px;border:1px solid var(--line);b
 const $ = id => document.getElementById(id);
 const S = ms => new Promise(r => setTimeout(r, ms));
 const MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
-const stale = () => { pdf = null; $('save').disabled = $('share').disabled = true; };
-let items = [], seq = 0, pdf = null, P = null, fontOk = false, bases = {};
+let items = [], seq = 0, P = null, fontOk = false, bases = {};
 
-// today's date (local)
-const d0 = new Date(); $('dt').value = `${d0.getFullYear()}-${String(d0.getMonth()+1).padStart(2,'0')}-${String(d0.getDate()).padStart(2,'0')}`;
-try { const s = JSON.parse(localStorage.getItem('jmpdf') || '{}'); if (s.th) { const r = $('th-' + s.th); if (r) r.checked = true; } if (s.sort) $('sort').value = s.sort; } catch (e) {}
-const remember = () => { try { localStorage.setItem('jmpdf', JSON.stringify({ th: theme(), sort: $('sort').value })); } catch (e) {} };
-const theme = () => document.querySelector('input[name=th]:checked').value;
+const p2 = n => String(n).padStart(2, '0'), ymdOf = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+
+// 封面颜色：看日期算，全公司一样。一三五各一个颜色，下个礼拜同一天换下一个（香槟 → Tiffany → 祖母绿），前后两次不会同色；二跟一，四跟三，六日跟五
+const THS = ['cream', 'tiffany', 'emerald'];
+const themeOf = d => { const n = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 21)) / 864e5), w = Math.floor(n / 7), k = [2, 2, 0, 0, 1, 1, 1][n - w * 7]; return THS[((k + w) % 3 + 3) % 3]; };
+let day = '', th = 'cream', named = false;
+const autoName = () => { if (named) return; const [, m, d] = day.split('-').map(Number); if (d) $('fname').value = `JM readystock ${d} ${MON[m - 1]}`; };
+const newDay = () => {
+  const d = new Date(); day = ymdOf(d); th = themeOf(d); named = false; autoName();
+};
+const theme = () => th;
+newDay();
+$('fname').addEventListener('input', () => { named = !!$('fname').value.trim(); });
+// 网页一直开着过了夜：回来时换成新的一天（已经选了相片就不动）
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !items.length && ymdOf(new Date()) !== day) { newDay(); } });
 
 // strip APP1/APP2 (ICC) so WhatsApp can preview page 1
 const strip = u => { const out = [u.subarray(0, 2)]; let i = 2; while (i < u.length) { const m = u[i + 1]; if (m === 0xda) { out.push(u.subarray(i)); break; } const L = u[i + 2] * 256 + u[i + 3]; if (m !== 0xe2 && m !== 0xe1) out.push(u.subarray(i, i + 2 + L)); i += 2 + L; } const r = new Uint8Array(out.reduce((a, b) => a + b.length, 0)); let o = 0; for (const p of out) { r.set(p, o); o += p.length; } return r; };
@@ -148,63 +128,92 @@ const base = async th => { if (!bases[th]) { const im = new Image(); im.src = `b
 const cover = async () => {
   await loadAssets(); const th = theme(), p = P[th], im = await base(th);
   const c = document.createElement('canvas'); c.width = c.height = 1254; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 1254, 1254);
-  const [y, m, d] = $('dt').value.split('-').map(Number); const date = `${d} ${MON[(m || 1) - 1]}`, tamb = $('tamb').checked;
+  const [, m, d] = day.split('-').map(Number), date = `${d} ${MON[m - 1]}`;
   const LSP = 'letterSpacing' in x; // 旧 iPhone 没有 letterSpacing，就一个一个字画
   const meas = (t, sp) => { if (LSP) { x.letterSpacing = sp + 'px'; return x.measureText(t); } const k = x.measureText(t), l = t[t.length - 1]; let w = 0; for (const ch of t.slice(0, -1)) w += x.measureText(ch).width + sp; return { actualBoundingBoxAscent: k.actualBoundingBoxAscent, actualBoundingBoxDescent: k.actualBoundingBoxDescent, actualBoundingBoxLeft: x.measureText(t[0]).actualBoundingBoxLeft, actualBoundingBoxRight: w + x.measureText(l).actualBoundingBoxRight }; };
   const put = (t, px, py, sp) => { if (LSP) { x.letterSpacing = sp + 'px'; x.fillText(t, px, py); } else for (const ch of t) { x.fillText(ch, px, py); px += x.measureText(ch).width + sp; } };
   const fit = (t, h, mw) => { x.font = '420px JMCrimson'; const k = meas(t, 30); const bh = k.actualBoundingBoxAscent + k.actualBoundingBoxDescent, bw = k.actualBoundingBoxRight + k.actualBoundingBoxLeft; let s = h / bh; if (bw * s > mw) s = mw / bw; return { s, w: bw * s, h: bh * s, asc: k.actualBoundingBoxAscent * s, left: k.actualBoundingBoxLeft * s }; };
   const draw = (t, f, top) => { x.font = `${420 * f.s}px JMCrimson`; const g = x.createLinearGradient(0, top, 0, top + f.h); g.addColorStop(0, `rgb(${p.top})`); g.addColorStop(1, `rgb(${p.bot})`); x.save(); x.shadowColor = `rgba(0,0,0,${0.6 * p.amt})`; x.shadowOffsetX = 9.6 * f.s; x.shadowOffsetY = 14.4 * f.s; x.shadowBlur = 8; x.fillStyle = g; put(t, p.cx - f.w / 2 + f.left, top + f.asc, 30 * f.s); x.restore(); };
-  const a = fit(date, p.band * (tamb ? 0.42 : 0.5), p.maxw), sub = tamb ? fit('(Tambahan)', p.band * 0.13, p.maxw * 0.6) : null, gap = p.band * 0.06;
-  const top = (p.band - (a.h + (tamb ? gap + sub.h : 0))) / 2 + 6; draw(date, a, top); if (tamb) draw('(Tambahan)', sub, top + a.h + gap);
+  const a = fit(date, p.band * 0.5, p.maxw);
+  const top = (p.band - a.h) / 2 + 6; draw(date, a, top);
   return c;
 };
-let cvURL = null;
-const showCover = async () => { try { const c = await cover(); const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85)); if (cvURL) URL.revokeObjectURL(cvURL); cvURL = URL.createObjectURL(b); $('cv').src = cvURL; $('cv').style.opacity = $('nocover').checked ? .3 : 1; } catch (e) { $('msg').textContent = '封面载入失败：' + e.message; } };
-
 // ---------- photos ----------
-const askDoubt = n => new Promise(ok => { $('askt').textContent = `有 ${n} 张看不出是不是封面那一天的，要放进去吗？`; $('ask').hidden = false; const done = v => { $('ask').hidden = true; ok(v); }; $('askall').onclick = () => done(true); $('asksome').onclick = () => done(false); });
+const askDoubt = n => new Promise(ok => { $('askt').textContent = `有 ${n} 张看不出是不是今天的，要放进去吗？`; $('ask').hidden = false; const done = v => { $('ask').hidden = true; ok(v); }; $('askall').onclick = () => done(true); $('asksome').onclick = () => done(false); });
 const sha = async f => [...new Uint8Array(await crypto.subtle.digest('SHA-1', await f.arrayBuffer()))].slice(0, 10).join('.');
-$('pick').addEventListener('change', async e => {
-  let fs = [...e.target.files]; e.target.value = ''; const all = fs.length;
-  let doubt = [];
-  if ($('onlyday').checked) { // 文件名有日期的看文件名；没有日期又对不上的（iPhone 常见），问过才决定
-    const ymd = $('dt').value.replace(/-/g, ''), keep = [];
-    for (const f of fs) {
-      const m = f.name.match(/(?:^|\D)(20\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))(?!\d)/);
-      if (m) { if (m[1] === ymd) keep.push(f); continue; }
-      const d = new Date(f.lastModified);
-      (`${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}` === ymd ? keep : doubt).push(f);
-    }
-    fs = keep;
+const dated = n => (n.match(/(?:^|\D)(20\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))(?!\d)/) || [])[1];
+const addFiles = async (fs, album) => {
+  const all = fs.length, ymd = day.replace(/-/g, ''), keep = [], doubt = [];
+  for (const f of fs) { // 只要今天的：文件名有日期的看文件名；没有日期又对不上的（iPhone 常见），问过才决定
+    const m = dated(f.name);
+    if (m) { if (m === ymd) keep.push(f); continue; }
+    (ymdOf(new Date(f.lastModified)).replace(/-/g, '') === ymd ? keep : doubt).push(f);
   }
-  if (doubt.length) { const pickd = await askDoubt(doubt.length); if (pickd) fs = fs.concat(doubt); }
-  if (all && !fs.length) { $('msg').textContent = $('cnt').textContent = `选了 ${all} 张，但没有一张是封面那一天的。检查日期，或取消「只要封面那一天的相片」。`; return; }
-  $('msg').textContent = `读取 ${fs.length} 张…`;
+  fs = keep;
+  if (doubt.length && !album && await askDoubt(doubt.length)) fs = fs.concat(doubt);
+  if (!fs.length) { if (all || album) $('msg').textContent = $('cnt').textContent = (album ? '这个相册里' : `选了 ${all} 张，但`) + '没有今天的相片。'; return; }
+  if (album) fs = fs.filter(f => !items.some(i => i.name === f.name && i.t === f.lastModified && i.f.size === f.size)); // 再按一次只加新的
+  let k = 0;
   for (const f of fs) {
+    if (k++ % 10 === 0) $('cnt').textContent = `读取 ${k} / ${fs.length}…`;
     const it = { f, n: seq++, url: URL.createObjectURL(f), name: f.name, t: f.lastModified };
     try { const bm = await createImageBitmap(f); it.w = bm.width; it.h = bm.height; bm.close?.(); } catch (er) { it.bad = true; }
-    it.h1 = await sha(f); items.push(it);
+    try { it.h1 = await sha(f); } catch (er) { it.bad = true; it.h1 = 'bad' + it.n; }
+    items.push(it);
   }
-  sortItems(); render(); $('msg').textContent = '相片只在你的手机里处理，不会上传。';
+  sortItems(); render(); $('msg').textContent = NOTE;
+};
+const NOTE = '相片只在你的手机里处理，不会上传。';
+$('pick').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs, false); });
+
+// ---------- 整个相册 ----------
+const IMG = /\.(jpe?g|png|webp|heic|heif)$/i;
+const idb = (mode, f) => new Promise((ok, no) => { const q = indexedDB.open('jmpdf', 1); q.onupgradeneeded = () => q.result.createObjectStore('k'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('k', mode), x = f(t.objectStore('k')); t.oncomplete = () => { d.close(); ok(x.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
+let album = null;
+const showAlbum = () => { $('saved').hidden = !album; $('tip-and').hidden = !!album; if (album) $('savedt').textContent = '记住的相册：' + album.name; };
+idb('readonly', s => s.get('album')).then(h => { if (h && window.showDirectoryPicker) { album = h; showAlbum(); } }).catch(() => {});
+const readAlbum = async h => { // 只看这一层，不进里面的文件夹（WhatsApp 的 Sent）；文件名是别天的不用打开，几千张也快
+  const ymd = day.replace(/-/g, ''), out = []; let n = 0; $('cnt').textContent = '看相册中…';
+  for await (const x of h.values()) {
+    if (++n % 200 === 0) $('cnt').textContent = `看相册中… ${n}`;
+    if (x.kind !== 'file' || !IMG.test(x.name)) continue; const m = dated(x.name); if (m && m !== ymd) continue;
+    try { out.push(await x.getFile()); } catch (e) {}
+  }
+  await addFiles(out, true);
+};
+const pickAlbum = async fresh => {
+  if (!window.showDirectoryPicker) return $('dir').click();
+  $('album').disabled = $('other').disabled = true;
+  try {
+    let h = fresh ? null : album;
+    if (h && await h.queryPermission({ mode: 'read' }) !== 'granted' && await h.requestPermission({ mode: 'read' }) !== 'granted') { $('msg').textContent = $('cnt').textContent = '没有允许看相册。请再按一次，然后选「允许」。'; return; }
+    if (!h) { h = await showDirectoryPicker({ id: 'jmpdf', mode: 'read' }); album = h; showAlbum(); idb('readwrite', s => s.put(h, 'album')).catch(() => {}); }
+    await readAlbum(h);
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    if (e.name === 'NotFoundError') { album = null; showAlbum(); }
+    $('msg').textContent = $('cnt').textContent = '打不开这个相册（' + e.name + '）。请再选一次，或用「选几张相片」。';
+  } finally { $('album').disabled = $('other').disabled = false; }
+};
+$('album').addEventListener('click', () => pickAlbum(false));
+$('other').addEventListener('click', () => pickAlbum(true));
+$('dir').addEventListener('change', e => { // 旧浏览器：没有记住相册的功能
+  let fs = [...e.target.files].filter(f => IMG.test(f.name)); e.target.value = '';
+  const top = fs.filter(f => f.webkitRelativePath.split('/').length <= 2); addFiles(top.length ? top : fs, true);
 });
-const sortItems = () => { const k = $('sort').value; items.sort((a, b) => k === 'name' ? a.name.localeCompare(b.name, undefined, { numeric: true }) : k === 'time' ? (a.t - b.t || a.n - b.n) : a.n - b.n); };
-const flags = () => { const seen = new Set(); for (const it of items) { it.skip = ''; if (it.bad) it.skip = '读不到'; else if ($('dedup').checked && seen.has(it.h1)) it.skip = '重复'; else if ($('tall').checked && it.h > it.w * 1.5) it.skip = '竖图'; seen.add(it.h1); } };
+const sortItems = () => items.sort((a, b) => a.t - b.t || a.n - b.n); // 按时间排
+const flags = () => { const seen = new Set(); for (const it of items) { it.skip = ''; if (it.bad) it.skip = '读不到'; else if (seen.has(it.h1)) it.skip = '重复'; else if (it.h > it.w * 1.5) it.skip = '竖图'; seen.add(it.h1); } };
 const render = () => {
   flags(); const use = items.filter(i => !i.skip).length;
   $('cnt').textContent = items.length ? `共 ${items.length} 张，会放进 PDF 的 ${use} 张（淡色的会跳过）。` : '还没选相片。可以分几次选，会加在后面。';
   $('grid').innerHTML = items.map((it, i) => `<div class="t${it.skip ? ' skip' : ''}"><img src="${it.url}" loading="lazy" alt=""><b>${i + 1}${it.skip ? ' ' + it.skip : ''}</b><button class="x" data-a="del" data-i="${i}" aria-label="删除">×</button><div class="mv"><button data-a="up" data-i="${i}" aria-label="往前">◀</button><button data-a="dn" data-i="${i}" aria-label="往后">▶</button></div></div>`).join('');
-  stale();
 };
 $('grid').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, a = b.dataset.a;
   if (a === 'del') { URL.revokeObjectURL(items[i].url); items.splice(i, 1); }
   if (a === 'up' && i > 0) [items[i - 1], items[i]] = [items[i], items[i - 1]];
   if (a === 'dn' && i < items.length - 1) [items[i + 1], items[i]] = [items[i], items[i + 1]];
   render(); });
-$('sort').addEventListener('change', () => { sortItems(); render(); remember(); });
 $('clear').addEventListener('click', () => { items.forEach(i => URL.revokeObjectURL(i.url)); items = []; render(); });
-for (const id of ['dedup', 'tall']) $(id).addEventListener('change', render);
-for (const el of document.querySelectorAll('input[name=th]')) el.addEventListener('change', () => { remember(); showCover(); stale(); });
-for (const id of ['dt', 'tamb', 'nocover']) $(id).addEventListener('change', () => { showCover(); stale(); });
 
 // ---------- PDF ----------
 const reenc = async f => { const bm = await createImageBitmap(f); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); bm.close?.(); const o = { W: c.width, H: c.height, data: await toJpg(c, 0.88) }; c.width = c.height = 0; return o; };
@@ -220,33 +229,24 @@ const buildPdf = pages => { const enc = new TextEncoder(), parts = [], offs = []
 const prog = (k, n) => { $('bar').firstElementChild.style.width = (n ? Math.round(k / n * 100) : 0) + '%'; };
 $('make').addEventListener('click', async () => {
   flags(); const use = items.filter(i => !i.skip);
-  if (!use.length && $('nocover').checked) { $('msg').textContent = '请先选相片。'; return; }
-  $('make').disabled = true; stale();
+  if (!use.length) { $('msg').textContent = '请先选相片。'; return; }
+  $('make').disabled = true; prog(0, 1);
   try {
     const pages = [];
-    if (!$('nocover').checked) { const c = await cover(); pages.push({ W: 1254, H: 1254, data: await toJpg(c, 0.93) }); }
+    { const c = await cover(); pages.push({ W: 1254, H: 1254, data: await toJpg(c, 0.93) }); }
     for (let k = 0; k < use.length; k++) { pages.push(await reenc(use[k].f)); prog(k + 1, use.length); $('msg').textContent = `处理中 ${k + 1} / ${use.length}`; if (k % 10 === 9) await S(0); }
-    pdf = buildPdf(pages);
-    $('msg').textContent = `好了：${pages.length} 页，${(pdf.size / 1048576).toFixed(1)} MB。按「存到手机」${$('share').hidden ? '' : '或「分享」'}。`;
-    $('save').disabled = $('share').disabled = false;
+    const pdf = buildPdf(pages), name = save(pdf);
+    $('msg').textContent = `已保存：${name}（${pages.length} 页，${(pdf.size / 1048576).toFixed(1)} MB）。到 WhatsApp 选「附件 → 文件」发出去。`;
   } catch (e) { $('msg').textContent = '出错了：' + e.message; }
   $('make').disabled = false;
 });
-const fname = () => ($('fname').value.trim() || 'JM Ready stock').replace(/[\\/:*?"<>|]/g, ' ') + '.pdf';
-$('save').addEventListener('click', () => {
-  if (!pdf) return;
+const fname = () => ($('fname').value.trim() || 'JM readystock').replace(/[\\/:*?"<>|]/g, ' ') + '.pdf';
+const save = pdf => {
   const a = document.createElement('a'), u = URL.createObjectURL(pdf); a.href = u; a.download = fname(); document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(u), 60000);
-  $('msg').textContent = `已下载：${a.download}。到 WhatsApp 选「附件 → 文件」发出去。`;
-});
-try { $('share').hidden = !navigator.canShare?.({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] }); } catch (e) {}
-$('share').addEventListener('click', async () => {
-  if (!pdf) return;
-  try { await navigator.share({ files: [new File([pdf], fname(), { type: 'application/pdf' })] }); }
-  catch (e) { if (e.name !== 'AbortError') $('msg').textContent = '分享不到，请用「存到手机」再从 WhatsApp 发。'; }
-});
-if (/iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) { $('tip-ios').hidden = false; $('tip-and').hidden = true; }
-showCover();
+  setTimeout(() => URL.revokeObjectURL(u), 60000); return a.download;
+};
+if (/iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) { $('tip-ios').hidden = false; document.documentElement.classList.add('ios'); }
+base(th).then(loadAssets).catch(() => {}); // 先载入封面，生成时快一点
 }
 </script>
 <script type="module" src="gate.js"></script>
