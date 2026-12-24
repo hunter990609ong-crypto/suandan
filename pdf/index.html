@@ -207,6 +207,7 @@ $('dir').addEventListener('change', e => { // 旧浏览器：没有记住相册�
 const sortItems = () => items.sort((a, b) => a.t - b.t || a.n - b.n); // 按时间排
 const flags = () => { const seen = new Set(); for (const it of items) { it.skip = ''; if (it.bad) it.skip = '读不到'; else if (seen.has(it.h1)) it.skip = '重复'; else if (it.h > it.w * 1.5) it.skip = '竖图'; seen.add(it.h1); } };
 const render = () => {
+  if (ready) setReady(null);
   flags(); const use = items.filter(i => !i.skip).length;
   $('cnt').textContent = items.length ? `共 ${items.length} 张，会放进 PDF 的 ${use} 张（淡色的会跳过）。` : '还没选相片。可以分几次选，会加在后面。';
   $('grid').innerHTML = items.map((it, i) => `<div class="t${it.skip ? ' skip' : ''}"><img src="${it.url}" loading="lazy" alt=""><b>${i + 1}${it.skip ? ' ' + it.skip : ''}</b><button class="x" data-a="del" data-i="${i}" aria-label="删除">×</button><div class="mv"><button data-a="up" data-i="${i}" aria-label="往前">◀</button><button data-a="dn" data-i="${i}" aria-label="往后">▶</button></div></div>`).join('');
@@ -231,6 +232,7 @@ const buildPdf = pages => { const enc = new TextEncoder(), parts = [], offs = []
   push(x + `trailer<</Size ${tot}/Root 1 0 R>>\nstartxref\n${xo}\n%%EOF`); return new Blob(parts, { type: 'application/pdf' }); };
 const prog = (k, n) => { $('bar').firstElementChild.style.width = (n ? Math.round(k / n * 100) : 0) + '%'; };
 $('make').addEventListener('click', async () => {
+  if (ready) return share();
   flags(); const use = items.filter(i => !i.skip);
   if (!use.length) { $('msg').textContent = '请先选相片。'; return; }
   $('make').disabled = true; prog(0, 1);
@@ -238,12 +240,25 @@ $('make').addEventListener('click', async () => {
     const pages = [];
     { const c = await cover(); pages.push({ W: 1254, H: 1254, data: await toJpg(c, 0.93) }); }
     for (let k = 0; k < use.length; k++) { pages.push(await reenc(use[k].f)); prog(k + 1, use.length); $('msg').textContent = `处理中 ${k + 1} / ${use.length}`; if (k % 10 === 9) await S(0); }
-    const pdf = buildPdf(pages), name = save(pdf);
+    const pdf = buildPdf(pages);
+    if (canShare) { setReady(pdf); await share(); $('make').disabled = false; return; }
+    const name = save(pdf);
     $('msg').textContent = `已保存：${name}（${pages.length} 页，${(pdf.size / 1048576).toFixed(1)} MB）。到 WhatsApp 选「附件 → 文件」发出去。`;
   } catch (e) { $('msg').textContent = '出错了：' + e.message; }
   $('make').disabled = false;
 });
 const fname = () => ($('fname').value.trim() || 'JM readystock').replace(/[\\/:*?"<>|]/g, ' ') + '.pdf';
+// iPhone：Safari 的下载画面分享时会多带一个空白 PDF，所以直接把文件交给系统的分享画面，只带这一个文件
+let ready = null;
+const canShare = (() => { try { return IOS && !!navigator.canShare?.({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] }); } catch (e) { return false; } })();
+const setReady = b => { ready = b; $('make').textContent = b ? '发去 WhatsApp / 存到手机' : '生成 PDF 并保存到手机'; };
+const share = async () => {
+  try { await navigator.share({ files: [new File([ready], fname(), { type: 'application/pdf' })] }); $('msg').textContent = '好了。要再发一次，再按上面的按钮。'; }
+  catch (e) { // 做太久 iPhone 会要求再按一次；AbortError 是自己关掉
+    if (e.name === 'AbortError' || e.name === 'NotAllowedError') $('msg').textContent = 'PDF 做好了。按上面的按钮，选 WhatsApp 发出去，或选「存储到文件」。';
+    else { const n = save(ready); $('msg').textContent = `已保存：${n}。`; }
+  }
+};
 const save = pdf => {
   const a = document.createElement('a'), u = URL.createObjectURL(pdf); a.href = u; a.download = fname(); document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 60000); return a.download;
