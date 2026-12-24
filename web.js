@@ -1,7 +1,7 @@
 'use strict';
 /* 在浏览器里代替 Android 那一层：存资料、拍照、分享、剪贴板。不会把任何资料传上网。 */
 (() => {
-  const VER = '1.10'; // 改版时跟 sw.js 一起改
+  const VER = '1.11'; // 改版时跟 sw.js 一起改
   const idb = () => new Promise((ok, no) => { const r = indexedDB.open('suandan', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const tx = async (mode, f) => { const d = await idb(); return new Promise((ok, no) => { const t = d.transaction('p', mode), q = f(t.objectStore('p')); t.oncomplete = () => { d.close(); ok(q && q.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }); };
   const mem = {}; // 刚拍的照片，分享时要马上拿得到
