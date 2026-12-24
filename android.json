@@ -1,1 +1,1 @@
-{"code": 11, "name": "1.10", "apk": "suandan.apk", "sha256": "e182065a24cedbeb54c3e595e268dcbbc547516656c6e48ccb352ed82d9c4670", "note": "修好进不去的问题（名字不会再跟工钱网页冲突）"}
+{"code": 12, "name": "1.11", "apk": "suandan.apk", "sha256": "0a0b0b1f37262a7c6ddc233335a72a08a6d867d782b032d23e42a094241280e1", "note": "扫描到像旧顾客的名字会先问你；AI 排序改成 ChatGPT、Gemini、Claude"}
