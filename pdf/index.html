@@ -184,7 +184,7 @@ const NOTE = '相片只在你的手机里处理，不会上传。';
 $('pick').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs, false); });
 
 // ---------- 整个相册 ----------
-const IMG = /\.(jpe?g|png|webp|heic|heif)$/i;
+const IMG = /^[^.].*\.(jpe?g|png|webp|heic|heif)$/i; // 开头是「.」的不要：Android 删掉的相片会叫 .trashed-… 留在同一个文件夹 30 天
 const idb = (mode, f) => new Promise((ok, no) => { const q = indexedDB.open('jmpdf', 1); q.onupgradeneeded = () => q.result.createObjectStore('k'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('k', mode), x = f(t.objectStore('k')); t.oncomplete = () => { d.close(); ok(x.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
 let album = null;
 const showAlbum = () => { $('saved').hidden = !album; $('tip-and').hidden = !!album; if (album) $('savedt').textContent = '记住的相册：' + album.name; };
