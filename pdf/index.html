@@ -67,7 +67,6 @@ input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px
   <input type="file" id="dir" webkitdirectory hidden>
   <button id="clear">全部清除</button>
 </div>
-<div id="ask" class="row" hidden style="margin-top:10px;padding:12px;border:2px solid var(--gold);border-radius:10px"><span id="askt" style="flex:1 1 100%"></span><button class="go" id="askall">全部放进去</button><button id="asksome">不要这些</button></div>
 <p class="mut" id="tip-ios" hidden>选相片 → Choose File → On My iPhone → ready stock Pic to Pdf</p>
 <div id="saved" class="row mut" hidden style="margin-top:8px"><span id="savedt"></span><button id="other">换相册</button></div>
 <p class="mut" id="tip-and">第一次按「选整个相册」：点左上角 ☰ 选你的手机 → Android → media → com.whatsapp → WhatsApp → Media → WhatsApp Images，按「使用此文件夹」→「允许」。以后会记住，按一下就好。只会放进今天的相片。</p>
@@ -141,20 +140,15 @@ const cover = async () => {
   return c;
 };
 // ---------- photos ----------
-const askDoubt = n => new Promise(ok => { $('askt').textContent = `有 ${n} 张看不出是不是今天的，要放进去吗？`; $('ask').hidden = false; const done = v => { $('ask').hidden = true; ok(v); }; $('askall').onclick = () => done(true); $('asksome').onclick = () => done(false); });
 const sha = async f => [...new Uint8Array(await crypto.subtle.digest('SHA-1', await f.arrayBuffer()))].slice(0, 10).join('.');
 const dated = n => (n.match(/(?:^|\D)(20\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))(?!\d)/) || [])[1];
 const addFiles = async (fs, album) => {
-  const all = fs.length, ymd = day.replace(/-/g, ''), keep = [], doubt = [];
-  if (IOS) keep.push(...fs); // iPhone 是自己一张张选的，文件名和时间又常常不准，选什么就放什么
-  else for (const f of fs) { // 只要今天的：文件名有日期的看文件名；没有日期又对不上的（iPhone 常见），问过才决定
-    const m = dated(f.name);
-    if (m) { if (m === ymd) keep.push(f); continue; }
-    (ymdOf(new Date(f.lastModified)).replace(/-/g, '') === ymd ? keep : doubt).push(f);
+  if (album) { // 整个相册可能有几千张，所以只要今天的；自己选的就选什么放什么
+    const ymd = day.replace(/-/g, '');
+    fs = fs.filter(f => (dated(f.name) || ymdOf(new Date(f.lastModified)).replace(/-/g, '')) === ymd);
+    if (!fs.length) { $('msg').textContent = $('cnt').textContent = '这个相册里没有今天的相片。'; return; }
   }
-  fs = keep;
-  if (doubt.length && !album && await askDoubt(doubt.length)) fs = fs.concat(doubt);
-  if (!fs.length) { if (all || album) $('msg').textContent = $('cnt').textContent = (album ? '这个相册里' : `选了 ${all} 张，但`) + '没有今天的相片。'; return; }
+  if (!fs.length) return;
   if (album) fs = fs.filter(f => !items.some(i => i.name === f.name && i.t === f.lastModified && i.f.size === f.size)); // 再按一次只加新的
   let k = 0;
   for (const f of fs) {
