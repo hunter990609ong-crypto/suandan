@@ -31,20 +31,6 @@ h2{font-size:18px;margin:0 0 10px}
 #gerr{color:light-dark(#a3150f,#ff9b90);font-weight:600;min-height:24px;margin:12px 0 0;text-align:center}
 [hidden]{display:none!important}
 input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
-#pg{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column}
-#pg header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:20px}
-#pgx{width:44px;padding:0;font-size:28px;line-height:1;border:0;background:none}
-#pgn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#pgs{flex:1;overflow-y:auto;padding:0 12px 12px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
-#pgs h3{font-size:16px;margin:14px 0 8px}
-.pgg{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px}
-.pgt{position:relative;aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--line)}
-.pgt img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.pgt::after{content:'';position:absolute;right:6px;top:6px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:#0005;color:#fff;font-size:15px;line-height:20px;text-align:center;box-sizing:border-box}
-.pgt.on{outline:4px solid var(--gold);outline-offset:-4px}.pgt.on img{opacity:.7}
-.pgt.on::after{content:'✓';background:var(--gold)}
-#pg footer{padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
-#pgok{width:100%;min-height:52px;font-size:18px}
 </style>
 </head>
 <body>
@@ -105,11 +91,6 @@ input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px
 <p class="mut" id="msg">相片只在你的手机里处理，不会上传。</p>
 </section>
 </main>
-<div id="pg" hidden role="dialog" aria-label="选相片">
-<header><button id="pgx" aria-label="返回">‹</button><b id="pgn"></b></header>
-<div id="pgs"><p class="mut">点一下＝选　｜　按住再拖＝连着选</p><div id="pgl"></div></div>
-<footer><button class="go" id="pgok"></button></footer>
-</div>
 
 <script>
 {
@@ -198,16 +179,12 @@ const readAlbum = async h => { // 只看这一层，不进里面的文件夹（W
   }
   await addFiles(out, true);
 };
-const allow = async h => {
-  if (await h.queryPermission({ mode: 'read' }) === 'granted' || await h.requestPermission({ mode: 'read' }) === 'granted') return true;
-  $('msg').textContent = $('cnt').textContent = '没有允许看相册。请再按一次，然后选「允许」。'; return false;
-};
 const pickAlbum = async fresh => {
   if (!window.showDirectoryPicker) return $('dir').click();
   $('album').disabled = $('other').disabled = true;
   try {
     let h = fresh ? null : album;
-    if (h && !await allow(h)) return;
+    if (h && await h.queryPermission({ mode: 'read' }) !== 'granted' && await h.requestPermission({ mode: 'read' }) !== 'granted') { $('msg').textContent = $('cnt').textContent = '没有允许看相册。请再按一次，然后选「允许」。'; return; }
     if (!h) { h = await showDirectoryPicker({ id: 'jmpdf', mode: 'read' }); album = h; showAlbum(); idb('readwrite', s => s.put(h, 'album')).catch(() => {}); }
     await readAlbum(h);
   } catch (e) {
@@ -218,65 +195,14 @@ const pickAlbum = async fresh => {
 };
 $('album').addEventListener('click', () => pickAlbum(false));
 $('other').addEventListener('click', () => pickAlbum(true));
-// ---------- 有记住的相册：「选几张相片」由网页自己列出来，新到旧，可以按住拖着选 ----------
-const pg = { list: [], on: new Set(), open: false };
-const pgCount = () => { $('pgok').textContent = pg.on.size ? `放进去（${pg.on.size} 张）` : '还没选相片'; $('pgok').disabled = !pg.on.size; };
-const pgSet = (i, v) => { v ? pg.on.add(i) : pg.on.delete(i); const t = pg.list[i].el; t.classList.toggle('on', v); t.setAttribute('aria-pressed', v); };
-const pgIO = new IntersectionObserver(es => { for (const e of es) { // 只载入看得到的，几千张也不会用光内存
-  const t = e.target, x = pg.list[t.dataset.i]; if (!x) continue; x.see = e.isIntersecting;
-  if (x.see && !t.firstChild) x.h.getFile().then(f => { if (!x.see || t.firstChild || !pg.open) return; const im = new Image(); im.alt = ''; im.decoding = 'async'; im.draggable = false; im.src = URL.createObjectURL(f); t.append(im); }).catch(() => {});
-  else if (!x.see && t.firstChild) { URL.revokeObjectURL(t.firstChild.src); t.firstChild.remove(); }
-} }, { root: $('pgs'), rootMargin: '500px 0px' });
-const pgList = async h => { // 看每张相片真正的时间，不看文件名（同一个相册会混着不同来源的名字）；看过的时间记住，下次就快
-  const out = [], old = await idb('readonly', s => s.get('times')).catch(() => null), known = old?.album === h.name ? old.t : {}, t = {};
-  for await (const x of h.values()) if (x.kind === 'file' && IMG.test(x.name)) out.push({ h: x, name: x.name, t: known[x.name] || 0 });
-  const need = out.filter(o => !o.t); let k = 0, n = 0;
-  await Promise.all(Array.from({ length: 24 }, async () => { while (k < need.length) { const o = need[k++]; try { o.t = (await o.h.getFile()).lastModified; } catch (e) {} if (++n % 50 === 0) $('cnt').textContent = `看相册中… ${n} / ${need.length}`; } }));
-  for (const o of out) { if (o.t) t[o.name] = o.t; o.d = ymdOf(new Date(o.t)).replace(/-/g, ''); }
-  idb('readwrite', s => s.put({ album: h.name, t }, 'times')).catch(() => {});
-  const nat = new Intl.Collator(undefined, { numeric: true });
-  return out.sort((a, b) => b.t - a.t || nat.compare(b.name, a.name)); // 新到旧
-};
-const pgShow = async h => {
-  $('cnt').textContent = '看相册中…'; pg.list = await pgList(h); pg.on.clear(); render();
-  if (!pg.list.length) { $('msg').textContent = $('cnt').textContent = '这个相册里没有相片。'; return; }
-  const now = new Date(), T = ymdOf(now).replace(/-/g, ''), Y = ymdOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)).replace(/-/g, '');
-  const box = document.createDocumentFragment(); let d = '', g;
-  pg.list.forEach((x, i) => {
-    if (x.d !== d) { d = x.d; const y = d.slice(0, 4), k = document.createElement('h3'); k.textContent = d === T ? '今天' : d === Y ? '昨天' : (y === T.slice(0, 4) ? '' : y + ' 年 ') + `${+d.slice(4, 6)} 月 ${+d.slice(6)} 日`; g = document.createElement('div'); g.className = 'pgg'; box.append(k, g); }
-    x.el = document.createElement('button'); x.el.className = 'pgt'; x.el.dataset.i = i; x.el.setAttribute('aria-pressed', 'false'); x.el.setAttribute('aria-label', x.name); g.append(x.el);
-  });
-  $('pgl').replaceChildren(box); $('pgn').textContent = h.name; $('pg').hidden = false; pg.open = true; $('pgs').scrollTop = 0; document.body.style.overflow = 'hidden'; pgCount();
-  pg.list.forEach(x => pgIO.observe(x.el)); history.pushState({ pg: 1 }, '');
-};
-const pgHide = () => { if (!pg.open) return; pg.open = false; pgIO.disconnect(); for (const im of $('pgl').querySelectorAll('img')) URL.revokeObjectURL(im.src); $('pgl').replaceChildren(); $('pg').hidden = true; document.body.style.overflow = ''; };
-addEventListener('popstate', pgHide); // 手机的返回键
-$('pgx').addEventListener('click', () => history.back());
-$('pgok').addEventListener('click', async () => {
-  const hs = pg.list.filter((x, i) => pg.on.has(i)).map(x => x.h), fs = []; $('pgok').disabled = true;
-  for (const h of hs) { try { fs.push(await h.getFile()); } catch (e) {} }
-  history.back(); addFiles(fs, false);
-});
-// 点一下＝选／不选；按住再拖＝连着选，拖到上下边会自己滚
-const drag = { on: false, tm: 0 };
-const tileAt = (x, y) => { const e = document.elementFromPoint(x, y)?.closest('.pgt'); return e ? +e.dataset.i : -1; };
-const dragTo = i => { if (i < 0 || i === drag.to) return; const lo = Math.min(drag.from, i), hi = Math.max(drag.from, i), a = Math.min(lo, drag.lo), b = Math.max(hi, drag.hi); for (let k = a; k <= b; k++) { const v = k >= lo && k <= hi ? drag.v : drag.was.has(k); if (v !== pg.on.has(k)) pgSet(k, v); } drag.lo = lo; drag.hi = hi; drag.to = i; pgCount(); };
-const dragRoll = () => { if (!drag.on) return; const b = $('pgs').getBoundingClientRect(), v = drag.y < b.top + 70 ? drag.y - b.top - 70 : drag.y > b.bottom - 70 ? drag.y - b.bottom + 70 : 0; if (v) { $('pgs').scrollTop += Math.max(-18, Math.min(18, v / 4)); dragTo(tileAt(drag.x, Math.max(b.top + 5, Math.min(b.bottom - 5, drag.y)))); } requestAnimationFrame(dragRoll); };
-const dragEnd = e => { clearTimeout(drag.tm); if (drag.on) { drag.on = false; if (e?.cancelable) e.preventDefault(); } }; // 不让放手变成点一下
-$('pgs').addEventListener('touchstart', e => {
-  clearTimeout(drag.tm); if (e.touches.length > 1) return dragEnd(); const t = e.touches[0]; drag.x = drag.x0 = t.clientX; drag.y = drag.y0 = t.clientY; const i = tileAt(drag.x, drag.y); if (i < 0) return;
-  drag.tm = setTimeout(() => { Object.assign(drag, { on: true, from: i, to: -1, lo: i, hi: i, v: !pg.on.has(i), was: new Set(pg.on) }); navigator.vibrate?.(15); dragTo(i); dragRoll(); }, 300);
-}, { passive: true });
-$('pgs').addEventListener('touchmove', e => { const t = e.touches[0]; drag.x = t.clientX; drag.y = t.clientY; if (drag.on) { e.preventDefault(); dragTo(tileAt(drag.x, drag.y)); } else if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) > 10) clearTimeout(drag.tm); }, { passive: false });
-$('pgs').addEventListener('touchend', dragEnd); $('pgs').addEventListener('touchcancel', dragEnd);
-$('pgs').addEventListener('contextmenu', e => e.preventDefault());
-$('pgs').addEventListener('click', e => { const t = e.target.closest('.pgt'); if (!t) return; const i = +t.dataset.i; pgSet(i, !pg.on.has(i)); pgCount(); });
+// 有记住的相册：「选几张相片」直接在那个相册里打开
 $('pickl').addEventListener('click', async e => {
-  if (!album) return; // 没有记住的相册就照旧
-  e.preventDefault(); if (pg.busy) return; pg.busy = true;
-  try { if (await allow(album)) await pgShow(album); }
-  catch (er) { if (er.name === 'NotFoundError') { album = null; showAlbum(); } $('msg').textContent = $('cnt').textContent = '打不开这个相册（' + er.name + '）。请按「换相册」再选一次。'; }
-  finally { pg.busy = false; }
+  if (!album || !window.showOpenFilePicker) return; // 没有就照旧
+  e.preventDefault();
+  let hs; try { hs = await showOpenFilePicker({ multiple: true, startIn: album, types: [{ description: '相片', accept: { 'image/*': ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'] } }] }); }
+  catch (er) { if (er.name !== 'AbortError') $('pick').click(); return; }
+  const fs = []; for (const h of hs) { try { fs.push(await h.getFile()); } catch (er) {} }
+  addFiles(fs, false);
 });
 $('dir').addEventListener('change', e => { // 旧浏览器：没有记住相册的功能
   let fs = [...e.target.files].filter(f => IMG.test(f.name)); e.target.value = '';
