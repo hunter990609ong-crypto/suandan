@@ -227,19 +227,15 @@ const pgIO = new IntersectionObserver(es => { for (const e of es) { // 只载入
   if (x.see && !t.firstChild) x.h.getFile().then(f => { if (!x.see || t.firstChild || !pg.open) return; const im = new Image(); im.alt = ''; im.decoding = 'async'; im.draggable = false; im.src = URL.createObjectURL(f); t.append(im); }).catch(() => {});
   else if (!x.see && t.firstChild) { URL.revokeObjectURL(t.firstChild.src); t.firstChild.remove(); }
 } }, { root: $('pgs'), rootMargin: '500px 0px' });
-const pgList = async h => {
-  const out = [], un = []; let n = 0;
-  for await (const x of h.values()) {
-    if (++n % 200 === 0) $('cnt').textContent = `看相册中… ${n}`;
-    if (x.kind !== 'file' || !IMG.test(x.name)) continue;
-    const m = dated(x.name), o = { h: x, name: x.name, d: m || '', t: 0 }; out.push(o); if (!m) un.push(o);
-  }
-  for (let i = 0; i < un.length; i += 20) { // 文件名没有日期的，才要打开看时间
-    await Promise.all(un.slice(i, i + 20).map(async o => { try { o.t = (await o.h.getFile()).lastModified; } catch (e) {} o.d = ymdOf(new Date(o.t)).replace(/-/g, ''); }));
-    $('cnt').textContent = `看相册中… ${Math.min(i + 20, un.length)} / ${un.length}`;
-  }
+const pgList = async h => { // 看每张相片真正的时间，不看文件名（同一个相册会混着不同来源的名字）；看过的时间记住，下次就快
+  const out = [], old = await idb('readonly', s => s.get('times')).catch(() => null), known = old?.album === h.name ? old.t : {}, t = {};
+  for await (const x of h.values()) if (x.kind === 'file' && IMG.test(x.name)) out.push({ h: x, name: x.name, t: known[x.name] || 0 });
+  const need = out.filter(o => !o.t); let k = 0, n = 0;
+  await Promise.all(Array.from({ length: 24 }, async () => { while (k < need.length) { const o = need[k++]; try { o.t = (await o.h.getFile()).lastModified; } catch (e) {} if (++n % 50 === 0) $('cnt').textContent = `看相册中… ${n} / ${need.length}`; } }));
+  for (const o of out) { if (o.t) t[o.name] = o.t; o.d = ymdOf(new Date(o.t)).replace(/-/g, ''); }
+  idb('readwrite', s => s.put({ album: h.name, t }, 'times')).catch(() => {});
   const nat = new Intl.Collator(undefined, { numeric: true });
-  return out.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0) || b.t - a.t || nat.compare(b.name, a.name)); // 新到旧
+  return out.sort((a, b) => b.t - a.t || nat.compare(b.name, a.name)); // 新到旧
 };
 const pgShow = async h => {
   $('cnt').textContent = '看相册中…'; pg.list = await pgList(h); pg.on.clear(); render();
