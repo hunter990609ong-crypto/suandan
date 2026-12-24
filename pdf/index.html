@@ -52,8 +52,8 @@ input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px
 .t b{position:absolute;left:4px;top:4px;background:#000a;color:#fff;font-size:13px;padding:0 6px;border-radius:6px}
 .t .x{position:absolute;right:2px;top:2px;min-height:32px;width:32px;padding:0;border-radius:50%;background:#000a;color:#fff;border:0}
 .t .mv{position:absolute;bottom:2px;left:2px;right:2px;display:flex;justify-content:space-between}
-.t .mv button{min-height:30px;width:36px;padding:0;background:#000a;color:#fff;border:0}
-.t.skip{opacity:.35}
+.t .mv{pointer-events:none}.t .mv button{pointer-events:auto;min-height:30px;width:36px;padding:0;background:#000a;color:#fff;border:0}
+.t{cursor:pointer}.t.skip img,.t.skip .mv{opacity:.3}
 #pick{display:none}
 #pickl{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line)}
 .ios #album,.ios #tip-and{display:none}.ios #pickl{flex:1;justify-content:center;min-height:52px;font-size:18px;background:var(--gold);border-color:var(--gold);color:#fff;font-weight:600}
@@ -65,6 +65,7 @@ input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px
   <label for="pick" id="pickl">选几张相片</label>
   <input type="file" id="pick" accept="image/*" multiple>
   <input type="file" id="dir" webkitdirectory hidden>
+  <button id="all" hidden>全部不要</button>
   <button id="clear">全部清除</button>
 </div>
 <p class="mut" id="tip-ios" hidden>选相片 → Choose File → On My iPhone → ready stock Pic to Pdf</p>
@@ -194,23 +195,37 @@ const pickAlbum = async fresh => {
 };
 $('album').addEventListener('click', () => pickAlbum(false));
 $('other').addEventListener('click', () => pickAlbum(true));
+// 有记住的相册：「选几张相片」直接在那个相册里打开
+$('pickl').addEventListener('click', async e => {
+  if (!album || !window.showOpenFilePicker) return; // 没有就照旧
+  e.preventDefault();
+  let hs; try { hs = await showOpenFilePicker({ multiple: true, startIn: album, types: [{ description: '相片', accept: { 'image/*': ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'] } }] }); }
+  catch (er) { if (er.name !== 'AbortError') $('pick').click(); return; }
+  const fs = []; for (const h of hs) { try { fs.push(await h.getFile()); } catch (er) {} }
+  addFiles(fs, false);
+});
 $('dir').addEventListener('change', e => { // 旧浏览器：没有记住相册的功能
   let fs = [...e.target.files].filter(f => IMG.test(f.name)); e.target.value = '';
   const top = fs.filter(f => f.webkitRelativePath.split('/').length <= 2); addFiles(top.length ? top : fs, true);
 });
 const sortItems = () => items.sort((a, b) => a.t - b.t || a.n - b.n); // 按时间排
-const flags = () => { const seen = new Set(); for (const it of items) { it.skip = ''; if (it.bad) it.skip = '读不到'; else if (seen.has(it.h1)) it.skip = '重复'; else if (it.h > it.w * 1.5) it.skip = '竖图'; seen.add(it.h1); } };
-const render = () => {
+// 点一下相片：放进去 / 拿掉（it.use 是自己点的，比自动跳过优先）。拿掉的还留在画面，不用再去找相册
+const flags = () => { const seen = new Set(); for (const it of items) { it.skip = it.bad ? '读不到' : it.use === false ? '不要' : it.use ? '' : seen.has(it.h1) ? '重复' : it.h > it.w * 1.5 ? '竖图' : ''; seen.add(it.h1); } };
+const paint = () => {
   if (ready) setReady(null);
-  flags(); const use = items.filter(i => !i.skip).length;
-  $('cnt').textContent = items.length ? `共 ${items.length} 张，会放进 PDF 的 ${use} 张（淡色的会跳过）。` : '还没选相片。可以分几次选，会加在后面。';
-  $('grid').innerHTML = items.map((it, i) => `<div class="t${it.skip ? ' skip' : ''}"><img src="${it.url}" loading="lazy" alt=""><b>${i + 1}${it.skip ? ' ' + it.skip : ''}</b><button class="x" data-a="del" data-i="${i}" aria-label="删除">×</button><div class="mv"><button data-a="up" data-i="${i}" aria-label="往前">◀</button><button data-a="dn" data-i="${i}" aria-label="往后">▶</button></div></div>`).join('');
+  flags(); let n = 0; const ts = $('grid').children;
+  items.forEach((it, i) => { const t = ts[i], x = t.querySelector('.x'); t.classList.toggle('skip', !!it.skip); t.querySelector('b').textContent = it.skip || ++n; x.textContent = it.skip ? '＋' : '×'; x.setAttribute('aria-label', it.skip ? '放进去' : '拿掉'); x.hidden = !!it.bad; });
+  $('cnt').textContent = items.length ? `共 ${items.length} 张，会放进 PDF 的 ${n} 张。点相片可以拿掉，再点就放回去。` : '还没选相片。可以分几次选，会加在后面。';
+  $('all').hidden = !items.length; $('all').textContent = n ? '全部不要' : '全部要';
 };
-$('grid').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, a = b.dataset.a;
-  if (a === 'del') { URL.revokeObjectURL(items[i].url); items.splice(i, 1); }
-  if (a === 'up' && i > 0) [items[i - 1], items[i]] = [items[i], items[i - 1]];
-  if (a === 'dn' && i < items.length - 1) [items[i + 1], items[i]] = [items[i], items[i + 1]];
-  render(); });
+const render = () => {
+  $('grid').innerHTML = items.map((it, i) => `<div class="t" data-i="${i}"><img src="${it.url}" loading="lazy" alt=""><b></b><button class="x"></button><div class="mv"><button data-a="up" aria-label="往前">◀</button><button data-a="dn" aria-label="往后">▶</button></div></div>`).join('');
+  paint();
+};
+$('grid').addEventListener('click', e => { const t = e.target.closest('.t'); if (!t) return; const i = +t.dataset.i, it = items[i], a = e.target.closest('button')?.dataset.a;
+  if (a) { const j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= items.length) return; [items[i], items[j]] = [items[j], items[i]]; return render(); }
+  if (it.bad) return; it.use = !!it.skip; paint(); });
+$('all').addEventListener('click', () => { const any = items.some(i => !i.skip); for (const it of items) it.use = any ? false : undefined; paint(); });
 $('clear').addEventListener('click', () => { items.forEach(i => URL.revokeObjectURL(i.url)); items = []; render(); });
 
 // ---------- PDF ----------
