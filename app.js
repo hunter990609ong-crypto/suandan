@@ -55,11 +55,12 @@ function draw(scroll) {
   $('#cust').innerHTML = `<b>${v.cust ? esc(v.cust) : '填顾客名'}</b>`;
   $('#meta').innerHTML = v.rate ? `<em>× ${three(v.rate)}%</em>` : '';
   $('#rows').innerHTML = v.rows.map((r, i) => {
+    const mi = r.neg ? '−' : '';
     const on = cur.t === 'row' && cur.i === i;
-    const c = f => `<div class="cell${at('row', i, f) ? ' cur' : ''}" data-i="${i}" data-f="${f}">${f === 'q' && r.u !== 'gm' ? `<span class="pg${r.g ? '' : ' no'}${at('row', i, 'g') ? ' on' : ''}" data-i="${i}" data-f="g">${r.g || at('row', i, 'g') ? `(${esc(r.g || '')}gm)` : '＋重量'}</span>` : ''}<span>${esc(r[f])}</span></div>`;
+    const c = f => `<div class="cell${at('row', i, f) ? ' cur' : ''}" data-i="${i}" data-f="${f}">${f === 'q' && r.u !== 'gm' ? `<span class="pg${r.g ? '' : ' no'}${at('row', i, 'g') ? ' on' : ''}" data-i="${i}" data-f="g">${r.g || at('row', i, 'g') ? `(${esc(r.g || '')}gm)` : '＋重量'}</span>` : ''}<span>${f === 'q' && r.q ? mi : ''}${esc(r[f])}</span></div>`;
     const half = !r.t && ((r.q && !r.p) || (!r.q && r.p));
-    const t = r.t ? (at('row', i, 't') ? commas(r.t) : fmt(o.lines[i])) : o.lines[i] !== null ? fmt(o.lines[i]) : half && !on ? (r.q ? '缺单价' : '缺数量') : '';
-    return `<div class="r${on ? ' on' : ''}"><button class="no" data-row="${i}" aria-label="第${i + 1}行选项">${i + 1}</button>${c('q')}<button class="u" data-u="${i}">${r.u}</button>${c('p')}<div class="cell t${o.lines[i] === null && !r.t ? ' miss' : ''}${r.t ? ' man' : ''}${at('row', i, 't') ? ' cur' : ''}" data-i="${i}" data-f="t"><span>${t}</span></div></div>`;
+    const t = r.t ? (at('row', i, 't') ? mi + commas(r.t) : fmt(o.lines[i])) : o.lines[i] !== null ? fmt(o.lines[i]) : half && !on ? (r.q ? '缺单价' : '缺数量') : '';
+    return `<div class="r${on ? ' on' : ''}${r.neg ? ' neg' : ''}"><button class="no" data-row="${i}" aria-label="第${i + 1}行${r.neg ? '退货' : ''}选项">${r.neg ? '退' : i + 1}</button>${c('q')}<button class="u" data-u="${i}">${r.u}</button>${c('p')}<div class="cell t${o.lines[i] === null && !r.t ? ' miss' : ''}${r.t ? ' man' : ''}${at('row', i, 't') ? ' cur' : ''}" data-i="${i}" data-f="t"><span>${t}</span></div></div>`;
   }).join('');
 
   const D = (t, i, f) => `data-c="${t}.${i}.${f}"`, K = (t, i, f) => at(t, i, f) ? ' cur' : '';
@@ -71,23 +72,28 @@ function draw(scroll) {
   const kk = (x, t, i) => `<div class="${x.k ? 'man' : ''}${K(t, i, 'k')}" ${D(t, i, 'k')}>${esc(x.k || '916')}</div>`;
   const W = v.W ? esc(v.W) + ' gm' : o.autoW !== null ? fmt(o.autoW) + ' gm' : hint('输入总重量');
   const showT = o.has && !o.need;
+  const gm = s => s ? `<span${s.length > 7 ? ' class="lo"' : ''}>${s}<i>gm</i></span>` : ''; // 重量后面的小 gm
   const ups = v.ups.map((x, i) => {
     const u = o.ups[i];
-    return kk(x, 'up', i) + `<div class="${x.w ? '' : 'o'}${K('up', i, 'w')}" ${D('up', i, 'w')}>${x.w ? commas(x.w) : fmt(u.w) || (i ? hint('重量') : '')}</div><div class="st o${x.pure ? ' man' : ''}${K('up', i, 'P')}" ${D('up', i, 'P')}>${u.pure !== null ? fmt(u.pure) : ''}<small>${u.pct ? '× ' + three(u.pct) + '%' : '填 %'}</small></div><div></div><div></div><div class="z"></div>`;
+    return kk(x, 'up', i) + `<div class="uw${x.w ? '' : ' o'}${K('up', i, 'w')}" ${D('up', i, 'w')}>${gm(x.w ? commas(x.w) : fmt(u.w)) || (i ? hint('重量') : '')}</div><div class="st pu o${x.pure ? ' man' : ''}${K('up', i, 'P')}" ${D('up', i, 'P')}>${u.pure !== null ? gm(fmt(u.pure)) : ''}<small>${u.pct ? '× ' + three(u.pct) + '%' : '填 %'}</small></div><div></div><div></div><div class="z"></div>`;
   }).join('');
   const sets = v.sets.map((x, i) => {
     const s = o.sets[i], r = s.w !== null && s.amt === null;
-    return kk(x, 'set', i) + `<div class="${x.w ? '' : 'o'}${K('set', i, 'w')}" ${D('set', i, 'w')}>${x.w ? commas(x.w) : fmt(s.w) || hint('结价')}</div><div class="l st ch">${s.w !== null || s.rate !== null ? '结价' : ''}${x.chq && !x.direct && x.tael ? '<small>支票</small>' : ''}</div><div class="o${x.direct ? ' man' : ''}${K('set', i, 'R')}" ${D('set', i, 'R')}>${s.rate !== null ? fmt(s.rate) : hint('算金价')}</div>` +
+    return kk(x, 'set', i) + `<div class="${x.w ? '' : 'o'}${K('set', i, 'w')}" ${D('set', i, 'w')}>${gm(x.w ? commas(x.w) : fmt(s.w)) || hint('结价')}</div><div class="l st ch">${s.w !== null || s.rate !== null ? '结价' : ''}${x.chq && !x.direct && x.tael ? '<small>支票</small>' : ''}</div><div class="o${x.direct ? ' man' : ''}${K('set', i, 'R')}" ${D('set', i, 'R')}>${s.rate !== null ? fmt(s.rate) : hint('算金价')}</div>` +
       (r ? `<div class="rt${K('set', i, 'amt')}" ${D('set', i, 'amt')}><span class="warn">缺 Rate</span></div><div class="z"></div>` : money(x.amt, s.amt, 'set', i, 'amt'));
   }).join('');
   const neg = o.round < 0n, ab = neg ? -o.round : o.round, rm2 = v.round ? ' man' : '';
   const re = v.round && at('x', 0, 'round');
+  const w0 = v.gm && v.W0 && o.autoW !== null && C(v.W0) !== o.autoW ? `<span class="warn">单上写 ${esc(v.W0)}</span>` : '', ww = o.warn ? `<span class="warn">重量${o.warn}</span>` : '';
+  // 有退货：总重量 − 退 = 剩下，自己一行
+  const top = o.back ? `<div class="bk"><span class="g${K('x', 0, 'W')}${!v.W && o.autoW !== null ? ' o' : ''}" ${D('x', 0, 'W')}><small>总重量</small>${o.gross !== null ? (v.W ? esc(v.W) : fmt(o.gross)) : hint('输入')}</span><span class="rb">− <small>退</small>${o.ret ? fmt(o.ret) : ''}</span>${o.retMiss ? '<span class="warn">退货缺重量</span>' : `<span>= <b>${o.W !== null ? fmt(o.W) + ' gm' : '?'}</b></span>`}${w0}${ww}</div><div class="l" style="grid-column:1/5;justify-content:flex-end;padding-right:10px">Subtotal</div>`
+    : `<div class="wt${K('x', 0, 'W')}${!v.W && o.autoW !== null ? ' o' : ''}" ${D('x', 0, 'W')}>${W}${w0}${ww}</div><div class="l">Subtotal</div>`;
   $('#tot').innerHTML = `
-<div class="wt${K('x', 0, 'W')}${!v.W && o.autoW !== null ? ' o' : ''}" ${D('x', 0, 'W')}>${W}${v.gm && v.W0 && o.autoW !== null && C(v.W0) !== o.autoW ? `<span class="warn">单上写 ${esc(v.W0)}</span>` : ''}${o.warn ? `<span class="warn">重量${o.warn}</span>` : ''}</div><div class="l">Subtotal</div><div class="rt o${v.sub ? ' man' : ''}${K('x', 0, 'sub')}" style="grid-column:5/7;padding-right:12px;border-right:0" ${D('x', 0, 'sub')}>${v.sub && at('x', 0, 'sub') ? commas(v.sub) : o.any ? fmt(o.sub) : ''}</div>
-<div class="l hd">成色</div><div class="l hd">Weight</div><div class="l hd">Pure Gold</div><div class="l hd">Rate</div><div class="l hd">RM</div><div class="l hd" style="border-right:0">仙</div>
+${top}<div class="rt o${v.sub ? ' man' : ''}${K('x', 0, 'sub')}" style="grid-column:5/7;padding-right:12px;border-right:0" ${D('x', 0, 'sub')}>${v.sub && at('x', 0, 'sub') ? commas(v.sub) : o.any ? fmt(o.sub) : ''}</div>
+<div class="l hd">成色</div><div class="l hd">重量</div><div class="l hd">升足</div><div class="l hd">Rate</div><div class="l hd">RM</div><div class="l hd" style="border-right:0">仙</div>
 ${ups}${sets}
 <button class="add" data-add>＋ 加一行</button><div class="l">Rounding</div><div class="rt o${rm2}${K('x', 0, 'round')}" ${D('x', 0, 'round')}>${re ? (v.rs === '+' ? '+' : '−') + commas(v.round) : showT ? (o.round === 0n ? '0' : (neg ? '−' : '+') + rm(ab)) : ''}</div><div class="z o${rm2}" ${D('x', 0, 'round')}>${showT && !re ? sen(ab) : ''}</div>
-<div class="l T rt" style="grid-column:1/5">Total</div>${money(v.total, showT ? o.total : null, 'x', 0, 'total', true, ' T')}`;
+<div class="l T rt" style="grid-column:1/4">Total</div>${money(v.total, showT ? o.total : null, 'x', 0, 'total', true, ' T')}`;
   if (scroll) { const e = $('#rows .on'); if (e) e.scrollIntoView({ block: 'nearest' }); const c = $('#tot .cur'); if (c) c.scrollIntoView({ block: 'nearest' }); }
   $('#gm').textContent = v.gm ? '✓ 全部算 gm' : '全部算 gm'; $('#gm').className = v.gm ? 'on' : ''; $('#gm').setAttribute('aria-pressed', !!v.gm);
   if (window.scanReady) banner();
@@ -130,9 +136,9 @@ function drawLayer() {
 }
 function items() {
   const a = [], n = (l, i, t) => l.length > 1 ? t + ' ' + (i + 1) : t;
-  o.lines.forEach((t, i) => { if (t !== null) a.push(['L' + i, `第 ${i + 1} 行`, t]); });
+  o.lines.forEach((t, i) => { if (t !== null) a.push(['L' + i, `第 ${i + 1} 行${v.rows[i].neg ? ' 退' : ''}`, v.rows[i].neg ? -t : t]); });
   if (o.any) a.push(['sub', 'Subtotal', o.sub]);
-  o.ups.forEach((u, i) => { if (u.w !== null) a.push(['uw' + i, n(o.ups, i, 'Weight'), u.w]); if (u.pure !== null) a.push(['up' + i, n(o.ups, i, '纯金'), u.pure]); });
+  o.ups.forEach((u, i) => { if (u.w !== null) a.push(['uw' + i, n(o.ups, i, '重量'), u.w]); if (u.pure !== null) a.push(['up' + i, n(o.ups, i, '升足'), u.pure]); });
   o.sets.forEach((s, i) => { if (s.w !== null && s.rate !== null) a.push(['sr' + i, n(o.sets, i, 'Rate'), s.rate]); if (s.amt !== null) a.push(['sa' + i, n(o.sets, i, '结价'), s.amt]); });
   if (o.has && !o.need) a.push(['tot', 'Total', o.total]);
   return a;
@@ -326,7 +332,7 @@ function addMenu() {
   setPad(true);
   if (v.ups.length + v.sets.length >= 5) return toast('最多 5 行');
   menu('加一行', [
-    ['升足（可以不同 %）', () => { v.ups.push(nUp()); cur = { t: 'up', i: v.ups.length - 1, f: 'w' }; v.chk = {}; touch(); close(); draw(true); toast('填重量，再按纯金那格改 %'); }],
+    ['升足（可以不同 %）', () => { v.ups.push(nUp()); cur = { t: 'up', i: v.ups.length - 1, f: 'w' }; v.chk = {}; touch(); close(); draw(true); toast('填重量，再按升足那格改 %'); }],
     ['结价', () => { v.sets.push(nSet()); cur = { t: 'set', i: v.sets.length - 1, f: 'w' }; v.chk = {}; touch(); close(); draw(true); }]
   ]);
 }
@@ -359,6 +365,7 @@ function shift(i, d) { // 插入或删除一行后，单上写的工钱和黄色
 }
 function rowMenu(i) {
   menu(`第 ${i + 1} 行`, [
+    [v.rows[i].neg ? '改回普通（不是退货）' : '这行是退货（用减的）', () => { if (v.rows[i].neg) delete v.rows[i].neg; else v.rows[i].neg = true; touch(); close(); draw(true); }],
     ['在上面插入一行', () => { v.rows.splice(i, 0, nRow(v.rows[i].u)); shift(i, 1); cur = { t: 'row', i, f: 'q' }; touch(); close(); draw(true); }],
     ['删除这一行', () => { v.rows.splice(i, 1); if (!v.rows.length) v.rows.push(nRow()); shift(i, -1); cur = { t: 'row', i: Math.min(i, v.rows.length - 1), f: 'q' }; touch(); close(); draw(true); }, 1]
   ]);
@@ -435,6 +442,7 @@ function text() {
   o = compute(v);
   const s = [v.cust || '', ''];
   v.rows.forEach((r, i) => { if (o.lines[i] !== null) s.push(r.t || !r.q || !r.p ? `${i + 1}. ${r.q ? r.q + r.u + ' ' : ''}= ${fmt(o.lines[i])}` : `${i + 1}. ${r.q}${r.u}${r.u !== 'gm' && r.g ? `(${r.g}gm)` : ''} × ${r.p} = ${fmt(o.lines[i])}`); });
+  if (o.back && !o.retMiss && o.gross !== null) s.push('', `总重量 ${fmt(o.gross)}gm − 退 ${fmt(o.ret)}gm = ${fmt(o.W)}gm`);
   s.push('', `Subtotal: ${fmt(o.sub)}`);
   o.ups.forEach((u, i) => { if (u.w) s.push(`${v.ups[i].k || 916} ${fmt(u.w)}gm` + (u.pure !== null ? `，Pure Gold ${fmt(u.pure)}gm` : '')); });
   o.sets.forEach((x, i) => { if (x.amt !== null) s.push(`${v.sets[i].k || 916} ${x.w !== null ? fmt(x.w) + 'gm ' : ''}${x.rate !== null ? '@ ' + fmt(x.rate) + '/gm ' : ''}= ${fmt(x.amt)}`); });
