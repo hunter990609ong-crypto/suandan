@@ -308,6 +308,14 @@ $('#gm').onclick = () => {
   touch(); draw();
 };
 
+/* 手动加退货：最后一行是空的就用它，不然在最下面加一行 */
+$('#bkb').onclick = () => {
+  const e = v.rows[v.rows.length - 1];
+  if (e.q || e.p || e.t || e.g) v.rows.push(nRow());
+  const i = v.rows.length - 1; if (!v.rows[i].neg) v.rows[i] = Object.assign(nRow(), { neg: true });
+  setPad(true); cur = { t: 'row', i, f: 'q' }; touch(); draw(true);
+};
+
 /* ---------- 点击 ---------- */
 $('#rows').addEventListener('click', e => {
   const c = e.target.closest('[data-f]'), u = e.target.closest('[data-u]'), n = e.target.closest('[data-row]');
