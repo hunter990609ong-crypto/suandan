@@ -9,7 +9,7 @@ ${PH}，里面是 JSON，不要写别的字。格式（这是格式说明，尖�
 规则：
 1. 每一项一行，照单上的顺序。单位只用 gm、pcs、K、尺。数量后面写 gm 就是 gm；写 K 就是 K；写尺就是尺；只写件数（整数）就是 pcs；有两位小数的（如 18.37）一定是 gm。数字照写，9.50 不要写成 9.5。Description 里面用括号写的重量（如 (2.47gm)），是这一项一共的重量，数字写进第 5 格；没有括号的重量（如 2.5gm）不是数量，不要抄，第 5 格留 ""。
 2. 数字只写数字，不要单位、逗号或 RM。没写的留 ""。Rounding（如 -0.19、+0.02）不要当成一项。退货那行（写着「退」，或数量、Total 是负数，常在最下面第 20 行）也是一项，一定要抄，数量和 Total 前面都加 -，例如 ["-5.20","gm","10","-52",""]。划掉的不要。
-3. weight 是整张单的总重量（通常写在 Subtotal 左边）；写成「总重量 - 退的重量」时，只抄减之前的总重量；没写就留 ""。
+3. weight 是整张单的总重量（通常写在 Subtotal 左边）；写成几个数相加或相减的（如 859.34 + 58.58、120.00 - 19.76），整条照抄，不要自己加减，也不要只抄一个数；没写就留 ""。
 4. gold 是下面 Type of Gold 那个表，有写的每行都抄。
 5. 看不清的照最像的写，再放进 unsure：第 3 行数量写 "3q"，第 3 行单价写 "3p"，第 3 行括号重量写 "3g"，总重量写 "weight"，gold 第 1 行重量写 "g1w"，Rate 写 "g1r"。
 6. cust 从这个名单选最像的，完整照抄（不要抄括号）；名单里没有就照单上写。cust0 一定照单上手写的抄，不要看名单、不要改：${names}`;
@@ -26,6 +26,13 @@ function parseScan(t) {
   const a = t.indexOf('{'), b = t.lastIndexOf('}');
   if (a < 0 || b < a) return null;
   try { const j = JSON.parse(t.slice(a, b + 1).replace(/\u00a0/g, ' ').replace(/,(\s*[}\]])/g, '$1')); return j && j.sd && Array.isArray(j.rows) ? j : null; } catch (e) { return null; }
+}
+// 总重量写成「859.34 + 58.58」或「120.00gm - 19.76gm (退)」：[加的, 减的]；只有一个数或看不懂就 null
+function sumW(x) {
+  const s = String(x == null ? '' : x).split(/[=＝]/)[0].replace(/＋/g, '+').replace(/[−–—－]/g, '-').replace(/[,\s()（）退]|gms?|g/gi, '');
+  if (!/^\d+(\.\d+)?([+-]\d+(\.\d+)?)+$/.test(s)) return null;
+  const t = s.match(/[+-]?[\d.]+/g), get = m => t.filter(y => (y[0] === '-') === m).map(y => y.replace(/^[+-]/, ''));
+  return [get(false), get(true)];
 }
 function findCust(s) {
   const norm = x => String(x).toLowerCase().replace(/s\/b|sdn\.?|bhd\.?|kedai|emas|gold|jewell?e?ry|&/g, ' ').split(/[^a-z0-9\u4e00-\u9fff]+/).filter(w => w.length > 1);
@@ -98,12 +105,14 @@ function applyScan(j) {
     return u;
   });
   // 总重量：全部 gm 时由 App 加；有按件又没写重量的才照单上填
-  const m = /^\s*([\d.,]+)\s*(?:gms?)?\s*[-−–]/i.exec(j.weight || ''), c0 = compute(n), ret = c0.ret, allGm = c0.autoW !== null, plain = c => fmt(c).replace(/,/g, '');
-  let w = num(m ? m[1] : j.weight);
+  const m = sumW(j.weight), add = l => l.reduce((a, b) => a + C(b), 0n), c0 = compute(n), ret = c0.ret, allGm = c0.autoW !== null, plain = c => fmt(c).replace(/,/g, '');
+  let w = m ? plain(add(m[0]) - (ret ? 0n : add(m[1]))) : num(j.weight); // 有退货行的，减的由退货行来减
   const parts = [...ups, ...sets].map(x => C(x.w)), net = parts.length && parts.every(x => x !== null) ? parts.reduce((a, b) => a + b, 0n) : null;
-  if (ret && w && !m && C(w) === (allGm ? c0.autoW - ret : net)) w = plain(C(w) + ret); // 抄到的是减了退货的，加回去
+  if (ret && w && !(m && m[1].length) && C(w) === (allGm ? c0.autoW - ret : net)) w = plain(C(w) + ret); // 抄到的是减了退货的，加回去
   if (!allGm) {
     if (w) n.W = two(w);
+    const sh = m && m[0].join(' + ') + (ret ? '' : m[1].map(x => ' − ' + x).join(''));
+    if (sh && sh !== m[0][0] && C(w) === add(m[0]) - (ret ? 0n : add(m[1]))) n.Wx = [sh, n.W]; // 画面写出是怎样加的
     else if (net !== null) n.W = plain(net + ret);
     if (un.includes('weight')) yel.push('x.0.W');
   } else if (w) { const a = compute(n).autoW; if (a !== C(w)) notes.push(`总重量单上写 ${w}，加起来是 ${fmt(a)}`); }

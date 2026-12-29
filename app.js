@@ -85,8 +85,10 @@ function draw(scroll) {
   const neg = o.round < 0n, ab = neg ? -o.round : o.round, rm2 = v.round ? ' man' : '';
   const re = v.round && at('x', 0, 'round');
   const w0 = v.gm && v.W0 && o.autoW !== null && C(v.W0) !== o.autoW ? `<span class="warn">单上写 ${esc(v.W0)}</span>` : '', ww = o.warn ? `<span class="warn">重量${o.warn}</span>` : '';
+  const wx = v.W && v.Wx && v.Wx[1] === v.W ? `<em>${esc(v.Wx[0])} = </em>` : ''; // 单上写成几个数相加的；手改了重量就不写
   // 有退货：总重量 − 退 = 剩下，自己一行
-  const top = o.back ? `<div class="bk"><span class="g${K('x', 0, 'W')}${!v.W && o.autoW !== null ? ' o' : ''}" ${D('x', 0, 'W')}><small>总重量</small>${o.gross !== null ? (v.W ? esc(v.W) : fmt(o.gross)) : hint('输入')}</span><span class="rb">− <small>退</small>${o.ret ? fmt(o.ret) : ''}</span>${o.retMiss ? '<span class="warn">退货缺重量</span>' : `<span>= <b>${o.W !== null ? fmt(o.W) + ' gm' : '?'}</b></span>`}${w0}${ww}</div><div class="l" style="grid-column:1/5;justify-content:flex-end;padding-right:10px">Subtotal</div>`
+  const top = o.back ? `<div class="bk"><span class="g${K('x', 0, 'W')}${!v.W && o.autoW !== null ? ' o' : ''}" ${D('x', 0, 'W')}><small>总重量</small>${wx}${o.gross !== null ? (v.W ? esc(v.W) : fmt(o.gross)) : hint('输入')}</span><span class="rb">− <small>退</small>${o.ret ? fmt(o.ret) : ''}</span>${o.retMiss ? '<span class="warn">退货缺重量</span>' : `<span>= <b>${o.W !== null ? fmt(o.W) + ' gm' : '?'}</b></span>`}${w0}${ww}</div><div class="l" style="grid-column:1/5;justify-content:flex-end;padding-right:10px">Subtotal</div>`
+    : wx ? `<div class="bk"><span class="g${K('x', 0, 'W')}" ${D('x', 0, 'W')}><small>总重量</small>${wx}<b>${esc(v.W)} gm</b></span>${w0}${ww}</div><div class="l" style="grid-column:1/5;justify-content:flex-end;padding-right:10px">Subtotal</div>`
     : `<div class="wt${K('x', 0, 'W')}${!v.W && o.autoW !== null ? ' o' : ''}" ${D('x', 0, 'W')}>${W}${w0}${ww}</div><div class="l">Subtotal</div>`;
   $('#tot').innerHTML = `
 ${top}<div class="rt o${v.sub ? ' man' : ''}${K('x', 0, 'sub')}" style="grid-column:5/7;padding-right:12px;border-right:0" ${D('x', 0, 'sub')}>${v.sub && at('x', 0, 'sub') ? commas(v.sub) : o.any ? fmt(o.sub) : ''}</div>
