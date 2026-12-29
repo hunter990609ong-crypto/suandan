@@ -5,13 +5,13 @@ function prompt() {
   const names = db.custs.map(c => c.name + (c.alias ? `（${c.alias}）` : '')).join('；');
   return `请读这张手写的 JM 单，把手写的数字照抄下来。不要自己计算，不要更正单上的错。
 ${PH}，里面是 JSON，不要写别的字。格式（这是格式说明，尖括号换成单上的内容）：
-{"sd":1,"cust":"<顾客>","cust0":"<单上写的顾客名>","rows":[["<Quantity 数字>","<单位>","<Unit Price 数字>","<Total 数字>","<括号里的重量>"]],"weight":"<总重量>","sub":"<Subtotal>","gold":[["<Type of Gold>","<Weight>","<Pure Gold>","<Rate>","<金额 RM.仙>"]],"total":"<Total RM>","unsure":["<看不清的格子>"]}
+{"sd":1,"cust":"<顾客>","cust0":"<单上写的顾客名>","rows":[["<Quantity 数字>","<单位>","<Unit Price 数字>","<Total 数字>","<括号里的重量>","<Item 号>"]],"weight":"<总重量>","sub":"<Subtotal>","gold":[["<Type of Gold>","<Weight>","<Pure Gold>","<Rate>","<金额 RM.仙>"]],"total":"<Total RM>","unsure":["<看不清的格子>"]}
 规则：
 1. 每一项一行，照单上的顺序。单位只用 gm、pcs、K、尺。数量后面写 gm 就是 gm；写 K 就是 K；写尺就是尺；只写件数（整数）就是 pcs；有两位小数的（如 18.37）一定是 gm。数字照写，9.50 不要写成 9.5。Description 里面用括号写的重量（如 (2.47gm)），是这一项一共的重量，数字写进第 5 格；没有括号的重量（如 2.5gm）不是数量，不要抄，第 5 格留 ""。
-2. 数字只写数字，不要单位、逗号或 RM。没写的留 ""。Rounding（如 -0.19、+0.02）不要当成一项。退货那行（写着「退」，或数量、Total 是负数，常在最下面第 20 行）也是一项，一定要抄，数量和 Total 前面都加 -，例如 ["-5.20","gm","10","-52",""]。划掉的不要。
+2. 数字只写数字，不要单位、逗号或 RM。没写的留 ""。Rounding（如 -0.19、+0.02）不要当成一项。退货那行（写着「退」，或数量、Total 是负数，常在最下面第 20 行）也是一项，一定要抄，数量和 Total 前面都加 -，例如 ["-5.20","gm","10","-52","","20"]。第 6 格是单上最左边印好的 Item 号，照抄。同一个 Item 号里挤了两项的（左上一组、右下一组），一定要拆成两项，先左上、后右下，不要配错：左上的数量配左上的单价和左上的 Total，右下的配右下的；两项的第 6 格写同一个 Item 号。划掉的不要。
 3. weight 是整张单的总重量（通常写在 Subtotal 左边）；写成几个数相加或相减的（如 859.34 + 58.58、120.00 - 19.76），整条照抄，不要自己加减，也不要只抄一个数；没写就留 ""。
 4. gold 是下面 Type of Gold 那个表，有写的每行都抄。
-5. 看不清的照最像的写，再放进 unsure：第 3 行数量写 "3q"，第 3 行单价写 "3p"，第 3 行括号重量写 "3g"，总重量写 "weight"，gold 第 1 行重量写 "g1w"，Rate 写 "g1r"。
+5. 看不清的照最像的写，再放进 unsure（行用 Item 号；挤两项的写 "7上q"、"7下q"）：第 3 行数量写 "3q"，第 3 行单价写 "3p"，第 3 行括号重量写 "3g"，总重量写 "weight"，gold 第 1 行重量写 "g1w"，Rate 写 "g1r"。
 6. cust 从这个名单选最像的，完整照抄（不要抄括号）；名单里没有就照单上写。cust0 一定照单上手写的抄，不要看名单、不要改：${names}`;
 }
 
@@ -63,6 +63,8 @@ function applyScan(j) {
   if (c) Object.assign(n, { cust: c.name, rate: c.rate, up: c.up }); else if (!like) notes.push(raw ? `找不到顾客「${raw}」，是新顾客就按「加新顾客」` : '没读到顾客名，请自己选');
   const two = s => { const p = s.split('.'); return p[1] && p[1].length > 2 ? p[0] + '.' + p[1].slice(0, 2) : s; };
   n.rows = [];
+  // 单上的 Item 号：全部都有、由小到大才用，不然照顺序 1、2、3
+  const its = j.rows.filter(r => Array.isArray(r) && [r[0], r[2], r[3]].some(num)).map(r => +num(r[5])), okN = its.every((x, i) => Number.isInteger(x) && x > 0 && x < 100 && x >= (its[i - 1] || 0)), at0 = [];
   j.rows.forEach((r, i) => {
     if (!Array.isArray(r)) return;
     let [q, p, t] = [num(r[0]), num(r[2]), num(r[3])];
@@ -74,11 +76,12 @@ function applyScan(j) {
     if (neg) row.neg = true;
     if (!(q && p) && t) row.t = two(t); else if (t) chk['L' + k] = t;
     const g = abs(num(r[4])); if (g && row.u !== 'gm') row.g = two(g);
-    n.rows.push(row);
-    if (un.includes(`${i + 1}q`)) yel.push(`row.${k}.q`);
-    if (row.g && un.includes(`${i + 1}g`)) yel.push(`row.${k}.g`);
-    if (un.includes(`${i + 1}p`)) yel.push(`row.${k}.p`);
+    if (okN) row.n = +num(r[5]);
+    n.rows.push(row); at0[k] = i + 1;
   });
+  const lb = rowLabs(n.rows);
+  n.rows.forEach((row, k) => ['q', 'g', 'p'].forEach(f => { if ((f !== 'g' || row.g) && (okN ? [lb[k].t, row.n] : [at0[k]]).some(x => un.includes(x + f))) yel.push(`row.${k}.${f}`); }));
+  const twos = [...new Set(lb.filter(x => x.two).map(x => x.n))]; if (twos.length) notes.push(`一行挤两个的：第 ${twos.join('、')} 行，请对一次`);
   if (!n.rows.length) n.rows.push(nRow());
 
   // 金：有 Rate 或金额的是结价，其他是升足

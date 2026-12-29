@@ -91,7 +91,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
 #tot .st{flex-direction:column;line-height:1.1}#tot .st small{font-size:11px;font-weight:500;color:var(--go)}#tot .ch small{color:#8a5a00}
 #tot .add{grid-column:1/4;color:var(--go);font-size:14px;font-weight:600;justify-content:flex-start;padding-left:12px}
 #tot .wt .warn{background:#fdecc8;border-radius:5px;padding:2px 6px}
-.r .t{padding-right:0}.r .t span{padding:2px 5px}.r{padding-right:6px}.h{padding-right:12px}
+.r .t{padding-right:0}.r .t span{padding:2px 5px}.r{padding-right:6px}.h{padding-right:6px}
 .card{padding:15px 16px}.hh2{display:flex;justify-content:space-between;align-items:flex-start}.hh2 button{color:#a3150f;font-size:14px;min-height:32px;padding:0 4px}
 .card h3{margin-bottom:8px}.card .fr{width:100%;margin-bottom:8px}.card .in{height:44px}.card .res{margin:8px 0;min-height:46px;padding:6px 14px}.card .btn{height:44px}
 .card .ck2{font-size:13px;min-height:28px;margin:-3px 0 4px}.ck2 small{font-size:12px;color:#8a5a00;margin-left:8px}
@@ -120,7 +120,7 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
 #tip{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:8;background:var(--ink);color:#fff;border-radius:14px;padding:14px 14px 14px 16px;font-size:15px;line-height:1.5;display:flex;gap:10px;align-items:center}#tip div{flex:1}#tip button{height:44px;padding:0 14px;border-radius:8px;background:#fff;color:var(--ink);font-weight:600;flex:none}
 .ai{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin:2px 0 4px;flex:none}.ai button{height:44px;border-radius:9px;font-size:16px;font-weight:600;color:#4c5c56}.ai .on{background:var(--go);color:#fff}
 #gmb{flex:none;display:flex;padding:4px 8px;background:#f3f5f4;border-top:1px solid var(--line)}#gm{height:32px;padding:0 14px;border-radius:9px;font-size:14px;font-weight:600;border:1.5px solid var(--go);color:var(--go);background:#fff}#gm.on{background:var(--go);color:#fff}
-.r{grid-template-columns:36px 1.3fr 44px 62px 1fr}
+.r{grid-template-columns:36px 1.3fr 38px 58px .9fr}
 .r .cell .pg,.nokb .r .cell .pg{min-width:0;min-height:36px;display:flex;align-items:center;margin-right:auto;padding:0 5px;font-size:14px;font-weight:500;border:2px solid transparent!important;background:none!important;border-radius:6px;white-space:nowrap}
 .nokb .r .cell .pg{min-height:0;height:100%}.r .cell .pg.no{color:var(--go);font-size:13px}
 .r .cell .pg.on{border-color:var(--go)!important;background:#fff!important}.nokb .r .cell .pg.on{border-color:transparent!important;background:none!important}.r .cell .pg.yl{background:#ffe08a!important;border-color:#e0a800!important}
@@ -132,7 +132,23 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
 #tot .bk{grid-column:1/7;justify-content:flex-start;padding:0 12px;gap:8px;font-size:17px;border-right:0;white-space:nowrap;flex-wrap:wrap}#tot .bk small{font-size:13px;font-weight:500;margin-right:4px}#tot .bk .g{padding:3px 5px;margin-left:-5px;border-radius:6px}#tot .bk .rb{background:var(--red);color:#fff;border-radius:6px;padding:3px 8px}#tot .bk .warn{background:#fdecc8;border-radius:5px;padding:2px 6px}
 #tot .uw{padding-right:11px}#tot .pu{padding-left:11px}#tot .pu small{left:-.5px;right:auto;bottom:auto;top:50%;white-space:nowrap;background:#fff;padding:2px 1px;transform:translate(-50%,-50%) scale(.667)}#tot i{font-style:normal;font-size:10px;font-weight:500;margin-left:1px}#tot .lo{font-size:13px}#tot .T.o.rt{grid-column:4/6}
 #gmb{justify-content:space-between}#bkb{height:32px;padding:0 14px;border-radius:9px;font-size:14px;font-weight:600;border:1.5px solid var(--red);color:var(--red);background:#fff}#bkb:active{background:var(--red);color:#fff}
-#tot .bk em{font-style:normal;font-weight:500}</style></head><body>
+#tot .bk em{font-style:normal;font-weight:500}
+/* 表格：线淡一点、号码清楚、.00 变小变淡、没填的「＋重量」只在打开键盘时出现 */
+#rows{background:#fff}.r{border-bottom-color:#e9eeec}.r.h{border-bottom:0}
+#rows .r>.no,.nokb #rows .r>.no{color:#3c4a45;font-size:15px;font-weight:600;background:#f3f6f5;white-space:nowrap}
+#rows .r.on>.no{background:#d5e9e0}
+#rows .r .u{color:#7b8a84}
+#rows .t i{font-style:normal;font-size:.8em;font-weight:700}#rows .t .z0{font-weight:500;opacity:.5}
+.nokb .r .cell .pg.no{display:none}
+.r.two,.nokb .r.two{background:#f4f0fd}
+#rows .r.two>.no,.nokb #rows .r.two>.no{color:#5a2fb3;font-weight:700;background:#ddd0f7}
+#rows .r.two>.no small{font-size:11px;font-weight:600;margin-left:1px}
+.r.two:not(.tz){border-bottom:1px dashed #d3c5f0}.r.two.tz{border-bottom:1px solid #b9a3e6}.r.ptw{border-bottom-color:#b9a3e6}
+.r.two.on{background:#e6ddfa}.nokb .r.two.on{background:#f4f0fd}
+.r.neg,.nokb .r.neg,.r.neg.two,.nokb .r.neg.two,.nokb .r.neg.on{background:var(--red)}
+#rows .r.neg>.no,.nokb #rows .r.neg>.no{background:#b00017;color:#fff}#rows .r.neg .u{color:#fff}#rows .r.neg .t .z0{opacity:.85}
+/* 工钱全部靠右对齐；挤两个的用紫色字。手改的照旧蓝色，退货照旧白色 */
+#rows .t{padding-right:4px}#rows .t span{min-width:0}.r.h>:last-child{padding-right:8px}.r .cell .pg+span{min-width:40px}.r .cell .pg{padding:0 2px}#rows .r.two:not(.neg)>.t{color:#7421c4}#rows .r.two>.no{padding:0}</style></head><body>
 <header>
   <button class="b m" id="menu" aria-label="菜单"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <button class="nm" id="nm"><span id="cust"></span><span id="meta"></span></button>
