@@ -151,6 +151,7 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
 #rows .t{padding-right:4px}#rows .t span{min-width:0}.r.h>:last-child{padding-right:8px}.r .cell .pg+span{min-width:40px}.r .cell .pg{padding:0 2px}#rows .r.two:not(.neg)>.t{color:#7421c4}#rows .r.two>.no{padding:0}
 /* 转去工钱的 logo：按一下就转，按住可以拖 */#zgq{position:fixed;z-index:3;width:46px;height:46px;filter:drop-shadow(0 2px 3px #0007);touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer}#zgq[hidden]{display:none}#zgq.mv{scale:1.15}#zgq>*{display:block;pointer-events:none}@media print{#zgq{display:none!important}}#zgq img{width:46px;height:46px;border-radius:50%;border:2px solid #fff}
 /* 称重照片（weigh.js） */
+.fi{position:relative;overflow:hidden;display:grid;place-items:center}.fi:active{opacity:.7}.fi input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:60px;cursor:pointer}.fi input::file-selector-button{width:100%;height:100%;cursor:pointer}
 #two{grid-template-columns:1fr 1.1fr 1fr}#two.no3{grid-template-columns:1fr 1fr}#two button[hidden]{display:none}#two #weigh{background:var(--go);color:#fff}.nokb #two button{font-size:15px}
 .ph0{display:none!important}.wp .ph0{display:flex!important;justify-content:center}
 .wp .r{grid-template-columns:36px 46px 1.2fr 32px 54px .95fr}.wp #rows .r{height:52px}.wp #rows .cell.yl span{min-height:32px}
@@ -246,25 +247,22 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
       };
       i.click();
     },
-    weigh(cam) {
-      const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (cam) i.capture = 'environment'; else i.multiple = true;
-      i.style.display = 'none'; document.body.appendChild(i);
-      i.onchange = async () => {
-        const all = [...i.files], fs = all.slice(0, WMAX); i.remove(); if (!fs.length) return;
-        onNative('照片准备中…');
-        const names = [], t0 = Date.now(); let bad = 0, lost = false;
-        for (const f of fs) {
+    async weighIn(all) { // 选好的照片（weigh.js 的选单里直接按到手机的选照片）
+        const fs = all.slice(0, WMAX); if (!fs.length) return onNative('没有选到照片');
+        const names = [], t0 = Date.now(), say = s => sheet(`<h3>${s}</h3><div class="lab">等一下，不要关掉</div>`); let bad = 0, lost = false;
+        try {
+        for (const [n, f] of fs.entries()) {
+          say(`照片准备中… ${n + 1} / ${fs.length}`);
           try {
             const b = await shrink(f, 1600), name = `w${t0}_${names.length}.jpg`; mem[name] = b;
             const buf = await b.arrayBuffer(); await tx('readwrite', s => s.put(buf, name)).catch(() => { lost = true; });
             names.push(name);
           } catch (e) { bad++; }
         }
-        if (!names.length) return onNative('照片打不开');
+        if (!names.length) { close(); return onNative('照片打不开'); }
         await labels(names); onWeigh(names); readyW(names);
         if (all.length > WMAX) onNative(`一次最多 ${WMAX} 张，只拿了前面 ${WMAX} 张`); else if (bad) onNative(`${bad} 张照片打不开，没有放进去`); else if (lost) onNative('手机空间不够，照片可能存不到');
-      };
-      i.click();
+        } catch (e) { sheet(`<h3>照片准备不到</h3><div class="lab">${esc(e && e.message || e)}</div><button class="btn" data-x="x">关掉</button>`, { x: () => { close(); draw(); } }); }
     },
     sendW,
     send,
@@ -1023,12 +1021,14 @@ function applyWeigh(j) {
 
 /* ---------- 按钮 ---------- */
 function weighMenu() {
-  const n = ai(), a = { cam: () => N.weigh(true, n), pick: () => N.weigh(false, n), paste };
+  const n = ai(), a = { paste };
   AIS.forEach((x, i) => { a['ai' + i] = () => { db.ai = x; persist(); weighMenu(); }; });
   sheet(`<h3>称重照片</h3><div class="lab">用哪个来读</div><div class="ai">${AIS.map((x, i) => `<button data-x="ai${i}" class="${x === n ? 'on' : ''}" aria-pressed="${x === n}">${x}</button>`).join('')}</div><div class="stp"><i>1</i><div>选照片，发去 ${n}<small>一次最多 ${WMAX} 张，一张照片填一行</small></div></div><div class="stp"><i>2</i><div>${n} 读好后，按「复制」</div></div><div class="stp" style="border:0"><i>3</i><div>回到算单，按「贴上」<small>接在后面填，不会盖掉已经填好的</small></div></div>
-<button class="btn ok" style="height:54px;font-size:18px;margin-top:8px;flex:none" data-x="pick">从相册选几张</button><div class="bt" style="grid-template-columns:1fr 1fr;margin-top:10px"><button class="btn" data-x="cam">拍一张</button><button class="btn" data-x="paste">贴上答案</button></div>`, a);
+<div class="btn ok fi" style="height:54px;font-size:18px;margin-top:8px;flex:none">从相册选几张<input type="file" id="wf" accept="image/*" multiple aria-label="从相册选几张"></div><div class="bt" style="grid-template-columns:1fr 1fr;margin-top:10px"><div class="btn fi">拍一张<input type="file" id="wc" accept="image/*" capture="environment" aria-label="拍一张"></div><button class="btn" data-x="paste">贴上答案</button></div>`, a);
+  // 手指直接按到透明的选照片格子，不靠程序代按（有的手机、有的 App 里面会挡）
+  ['#wf', '#wc'].forEach(s => { const e = $(s); e.onchange = () => N.weighIn([...e.files]); });
 }
-if (N && N.weigh) $('#weigh').onclick = weighMenu; else { $('#weigh').hidden = true; $('#two').classList.add('no3'); }
+if (N && N.weighIn) $('#weigh').onclick = weighMenu; else { $('#weigh').hidden = true; $('#two').classList.add('no3'); }
 window.onWeigh = names => { v.wq = names; db.wait = true; N.waiting(true); db.dirty = true; persist(); close(); draw(); };
 
 /* ---------- 每行的小照片 ---------- */
