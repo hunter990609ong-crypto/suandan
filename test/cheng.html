@@ -152,7 +152,12 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
 /* 转去工钱的 logo：按一下就转，按住可以拖 */#zgq{position:fixed;z-index:3;width:46px;height:46px;filter:drop-shadow(0 2px 3px #0007);touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer}#zgq[hidden]{display:none}#zgq.mv{scale:1.15}#zgq>*{display:block;pointer-events:none}@media print{#zgq{display:none!important}}#zgq img{width:46px;height:46px;border-radius:50%;border:2px solid #fff}
 /* 称重照片（weigh.js） */
 .fi{position:relative;overflow:hidden;display:grid;place-items:center}.fi:active{opacity:.7}.fi input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:60px;cursor:pointer}.fi input::file-selector-button{width:100%;height:100%;cursor:pointer}
-#two{grid-template-columns:1fr 1.1fr 1fr}#two.no3{grid-template-columns:1fr 1fr}#two button[hidden]{display:none}#two #weigh{background:var(--go);color:#fff}.nokb #two button{font-size:15px}
+#two #kbar{background:#1d5fa8;color:#fff;font-weight:700;font-size:16px}
+.gq0 header{padding-left:58px}
+.cho{height:74px;margin-top:10px;flex:none;border-radius:14px;padding:0 18px;display:flex;align-items:center;gap:14px;text-align:left;font-size:19px;font-weight:700;line-height:1.3}.cho svg{flex:none}.cho small{display:block;font-size:13px;font-weight:400}
+/* 提示条：整条用实色，绿＝没问题，黄＝要看一下，红＝不对或有退货 */
+#ban{font-size:16px;padding:10px 8px 10px 14px;line-height:1.45;border-bottom:3px solid #0003}#ban.y{background:#ffb300;color:#2b1d00}#ban.x{background:#c4001a;color:#fff}#ban.g{background:#14795c;color:#fff}#ban b,#ban b.q{color:inherit;font-size:18px}#ban>button{color:#17231f;height:44px;font-size:16px}#ban>.xx{color:inherit;font-size:20px;width:40px}#ban .ask b{color:#0f6a4f}#ban .ask{order:-1}#ban>div:not(.ask){flex:1 0 calc(100% - 56px)}#ban>.xx{order:1}#ban>button:not(.xx){order:2;flex:1}
+.yl span,.r .cell .pg.yl{background:#ffd23d!important;border-color:#e06c00!important}#tot .yl{background:#ffd23d;box-shadow:inset 0 0 0 3px #e06c00}
 .ph0{display:none!important}.wp .ph0{display:flex!important;justify-content:center}
 .wp .r{grid-template-columns:36px 46px 1.2fr 32px 54px .95fr}.wp #rows .r{height:52px}.wp #rows .cell.yl span{min-height:32px}
 .r .th{width:40px;height:44px;margin:auto;border-radius:6px;border:1px solid #a9b8b1;background:#dfe6e3 center/cover no-repeat;touch-action:pan-y;-webkit-touch-callout:none}
@@ -165,7 +170,7 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
   <button class="b" id="clear">清空</button>
   <button class="b go2" id="next">下一张</button>
 </header>
-<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v4</div>
+<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v5</div>
 <div id="ban"></div>
 <div class="r h"><div class="no">#</div><div class="ph0">照片</div><div class="p">数量</div><div></div><div class="p">单价</div><div>工钱 RM</div></div>
 <div id="rows"></div>
@@ -173,7 +178,7 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
 <div id="tot"></div>
 <a id="zgq" draggable="false" aria-label="转去工钱"><img src="../gq.png" alt=""></a>
 <div id="layer"></div>
-<div id="two"><button id="scan"><svg width="19" height="19" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>扫描单</button><button id="weigh">称重照片</button><button id="kbar"></button></div>
+<div id="two"><button id="scan" aria-label="拍照或选照片"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button id="kbar"></button></div>
 <div id="pad"></div>
 <div id="toast" role="status"></div>
 <script>
@@ -187,14 +192,14 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
   const get = async n => mem[n] || (n ? tx('readonly', s => s.get(n)).then(x => x && new Blob([x], { type: 'image/jpeg' })).catch(() => null) : null);
   const clip = t => { try { return navigator.clipboard.writeText(t).then(() => true, () => false); } catch (e) { return Promise.resolve(false); } };
 
-  async function shrink(file, max = 2000, no = 0) { // 缩到最长边 2000；浏览器会自动把照片转正。no：左上角写号码，给 AI 认是第几张
+  async function shrink(file, max = 2000, no = 0) { // 缩到最长边 2000；浏览器会自动把照片转正。no：上面加一条白边写号码，给 AI 认是第几张（不盖到照片）
     const url = URL.createObjectURL(file);
     try {
       const im = new Image(); im.src = url; await im.decode();
       const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
       c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
       const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height);
-      if (no) { const h = Math.round(Math.max(c.width, c.height) * .07); g.fillStyle = '#d6001c'; g.fillRect(0, 0, h * 1.5, h * 1.2); g.fillStyle = '#fff'; g.font = `bold ${h}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(no, h * .75, h * .64); }
+      if (no) { const h = Math.round(Math.max(c.width, c.height) * .07), bar = Math.round(h * 1.2); c.height += bar; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, bar, c.width, c.height - bar); g.fillStyle = '#d6001c'; g.fillRect(0, 0, h * 1.5, bar); g.fillStyle = '#fff'; g.font = `bold ${h}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(no, h * .75, h * .64); }
       return await new Promise(ok => c.toBlob(ok, 'image/jpeg', .85));
     } finally { URL.revokeObjectURL(url); }
   }
@@ -210,18 +215,18 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
       go: () => { send(name, text); close(); }, cp: async () => toast(await clip(text) ? '已复制' : '复制不到')
     });
   }
-  /* 称重照片：手机里存干净的，发出去的那份左上角有号码 */
+  /* 称重照片：手机里存干净的，几张一起发的，发出去的那份上面有号码 */
   const lab = {};
-  async function labels(names) { return Promise.all(names.map(async (n, i) => { const k = n + '#' + (i + 1); if (!lab[k]) { const b = await get(n); if (!b) return null; lab[k] = await shrink(b, 1600, i + 1); } return new File([lab[k]], `${i + 1}.jpg`, { type: 'image/jpeg' }); })); }
+  async function labels(names) { return Promise.all(names.map(async (n, i) => { const k = n + '#' + (names.length > 1 ? i + 1 : 0); if (!lab[k]) { const b = await get(n); if (!b) return null; lab[k] = names.length > 1 ? await shrink(b, 2000, i + 1) : b; } return new File([lab[k]], `${i + 1}.jpg`, { type: 'image/jpeg' }); })); }
   async function sendW(names) {
-    clip(wPrompt(names.length));
+    clip(mixPrompt(names.length));
     const fs = await labels(names); if (fs.includes(null)) return onNative('照片已经不在了');
     if (!navigator.canShare || !navigator.canShare({ files: fs })) return onNative('这个浏览器不能分享照片，请用手机');
     try { await navigator.share({ files: fs }); } catch (e) { if (e.name !== 'AbortError') onNative('分享不到，请再按一次'); }
   }
   function readyW(names) {
     sheet(`<h3>${names.length} 张照片好了</h3><div class="stp"><i>1</i><div>按下面的按钮，选 ${ai()}<small>选单里没有 ${ai()}：先选「存储图像」，再去 ${ai()} 加照片</small></div></div><div class="stp" style="border:0"><i>2</i><div>在 ${ai()} 的输入框长按「粘贴」，再发送<small>要读什么已经复制好了</small></div></div><button class="btn ok" style="height:54px;font-size:18px;margin-top:8px;flex:none" data-x="go">发给 ${ai()}</button><button class="btn" style="margin-top:10px;flex:none" data-x="cp">只复制要读什么</button>`, {
-      go: () => { sendW(names); close(); }, cp: async () => toast(await clip(wPrompt(names.length)) ? '已复制' : '复制不到')
+      go: () => { sendW(names); close(); }, cp: async () => toast(await clip(mixPrompt(names.length)) ? '已复制' : '复制不到')
     });
   }
   function askPaste() { // 剪贴板读不到时，让人自己贴
@@ -254,7 +259,7 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
         for (const [n, f] of fs.entries()) {
           say(`照片准备中… ${n + 1} / ${fs.length}`);
           try {
-            const b = await shrink(f, 1600), name = `w${t0}_${names.length}.jpg`; mem[name] = b;
+            const b = await shrink(f, fs.length > 3 ? 1600 : 2000), name = `w${t0}_${names.length}.jpg`; mem[name] = b;
             const buf = await b.arrayBuffer(); await tx('readwrite', s => s.put(buf, name)).catch(() => { lost = true; });
             names.push(name);
           } catch (e) { bad++; }
@@ -942,18 +947,18 @@ window.APP = {
 };
 window.scanReady = true;
 (() => { // 转去工钱：Android 有加到主画面就开那个，没有就开网站（Main.java 的 gong）；iPhone、电脑开网站
-  const o = $('#zgq'), KEY = 'gqpos-cheng-test', U = 'https://jm-gongqian.web.app/';
+  const o = $('#zgq'), KEY = 'gqpos2-cheng-test', U = 'https://jm-gongqian.web.app/';
   o.href = U; o.target = '_blank'; o.rel = 'noopener';
-  const home = () => { const a = $('#gm').getBoundingClientRect(), b = $('#bkb').getBoundingClientRect(); return [(a.right + b.left) / 2 - 23, (a.top + a.bottom) / 2 - 23]; }; // 「全部算 gm」和「退货」中间
+  const home = () => { const b = $('#nm').getBoundingClientRect(); return [6, (b.top + b.bottom) / 2 - 23]; }; // 左上角，菜单的左边（用户定的）；header 会空出位子，拖走了就不空
   let p = null, d = null, mv = false; try { p = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
   const put = (x, y) => { o.style.left = Math.max(4, Math.min(innerWidth - 50, x)) + 'px'; o.style.top = Math.max(4, Math.min(innerHeight - 50, y)) + 'px'; };
-  const place = () => { const h = home(); o.hidden = !h; if (h && !d) p ? put(p.x, p.y) : put(h[0], h[1]); };
+  const place = () => { document.body.classList.toggle('gq0', !p); const h = home(); o.hidden = !h; if (h && !d) p ? put(p.x, p.y) : put(h[0], h[1]); };
   o.onpointerdown = e => { if (e.button) return; mv = false; d = { x: e.clientX, y: e.clientY, l: o.offsetLeft, t: o.offsetTop }; o.setPointerCapture(e.pointerId); };
   o.onpointermove = e => { if (!d) return; const a = e.clientX - d.x, b = e.clientY - d.y; if (!mv && Math.hypot(a, b) < 8) return; mv = true; o.classList.add('mv'); put(d.l + a, d.t + b); };
-  o.onpointerup = o.onpointercancel = () => { if (d && mv) { p = { x: o.offsetLeft, y: o.offsetTop }; try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { } } d = null; o.classList.remove('mv'); };
+  o.onpointerup = o.onpointercancel = () => { if (d && mv) { p = { x: o.offsetLeft, y: o.offsetTop }; const h = home(); if (Math.hypot(p.x - h[0], p.y - h[1]) < 40) p = null; /* 拖回左上角就放回原位 */ try { p ? localStorage.setItem(KEY, JSON.stringify(p)) : localStorage.removeItem(KEY); } catch (e) { } } d = null; o.classList.remove('mv'); place(); };
   o.oncontextmenu = o.ondragstart = e => e.preventDefault();
   o.onclick = e => { if (mv) { e.preventDefault(); mv = false; } else if (N && N.gong) { e.preventDefault(); N.gong(); } };
-  addEventListener('resize', place); const w = new ResizeObserver(place); ['#rows', '#gm', '#tot'].forEach(s => w.observe($(s))); place();
+  addEventListener('resize', place); const w = new ResizeObserver(place); ['#rows', '#nm', '#tot'].forEach(s => w.observe($(s))); place();
 })();
 
 </script>
@@ -967,13 +972,56 @@ function wPrompt(n) {
 ${PH}，里面是 JSON，不要写别的字。格式（尖括号换成照片上的内容）：
 {"wt":1,"rows":[["<照片号>","<重量>","<单价>","<单位>","<件数>","<退货的字>"]],"unsure":["<看不清的格子>"]}
 规则：
-1. 每张照片左上角有红底白字的号码（1 到 ${n}），那就是照片号。每张都要有一行，照号码排，不要漏掉。
+1. ${n > 1 ? `每张照片最上面加了一条白边，里面红底白字的号码（1 到 ${n}）就是照片号。每张称重照片都要有一行，照号码排，不要漏掉。` : '照片号写 1。'}
 2. 重量是电子秤屏幕上的数字（单位 g），小数点后面的也要抄，例如 9.50 不要写成 9.5。算件的也要抄重量。
 3. 单价是手写或打字在袋子、纸或照片上的数字，例如 17 或 6.5。款式名字和款号（例如英文名下面的四位数）、尺上的刻度、秤的按键，都不是单价。
 4. 单位是单价怎样算：只有一个价钱、没写别的，就是 gm，件数留 ""。写着「几个 x 价钱」或 /pcs、/pc、/piece、只、粒、个、对的，就是 pcs；写 K 就是 K；写尺就是尺。这三种要把数量写进件数。例如照片上写「3 x 12/pcs」，秤是 1.80，就是 ["1","1.80","12","pcs","3",""]。只写「12/pcs」没写几个的，件数一定留 ""，不要自己数照片里有几个，写成 ["1","1.80","12","pcs","",""]。
 5. 照片上任何地方写着 return、退、退货、rosak、defect、坏 这类字（大小写都算），把那个字照抄进第 6 格；没有就留 ""。重量和价钱照样写正数。
 6. 只写数字，不要 RM。完全看不到的留 ""，不要猜。
 7. 看不清的照最像的写，再放进 unsure：第 3 张的重量写 "3w"，单价写 "3p"，件数或单位写 "3n"。`;
+}
+/* 单和称重照片可以一起选，由 AI 看是哪一种（用户定的） */
+function mixPrompt(n) {
+  return `先看这 ${n} 张照片，每一张是哪一种：
+甲、单：一张 JM 单的表格，有 Item、Quantity、Unit Price、Total 这些栏，里面是手写的数字。
+乙、称重照片：电子秤，屏幕上有重量，旁边或袋子上写着价钱。
+全部是单：只照【甲】的格式回复。全部是称重照片：只照【乙】的格式回复。
+两种都有：把两个 JSON 放在一起，写成 {"both":[<甲的 JSON>,<乙的 JSON>]}；乙里面只写称重照片，单不要写进去。
+单只读一张（号码最小的那张）。甲的 JSON 里多写两样："no":"<这张单的照片号>"，"more":["<其他单的照片号>"]，没有其他单就写 []。
+${PH}，不要写别的字。
+
+【甲】
+${prompt()}
+
+【乙】
+${wPrompt(n)}`;
+}
+function parseAns(t) { // → { slip, weigh }，看不懂就 null
+  const s = parseScan(t), w = parseWeigh(t); if (s || w) return { slip: s, weigh: w };
+  if (!t || t.includes(PH)) return null;
+  t = t.replace(/[“”]/g, '"'); const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) return null;
+  try {
+    const j = JSON.parse(t.slice(a, b + 1).replace(/\u00a0/g, ' ').replace(/,(\s*[}\]])/g, '$1')), L = Array.isArray(j.both) ? j.both.filter(x => x && Array.isArray(x.rows)) : [];
+    const slip = L.find(x => x.sd) || null, weigh = L.find(x => x.wt) || null; return slip || weigh ? { slip, weigh } : null;
+  } catch (e) { return null; }
+}
+/* 有单的话先填单，称重照片再接在后面。单会整张换掉，所以已经有数字就先问 */
+function applyAns(a) {
+  const done = () => { if (N) N.used(); toast('填好了，请对一次'); };
+  if (!a.slip) { applyWeigh(a.weigh); return done(); }
+  const go = () => {
+    const names = v.wq || [], n = names.length, no = n === 1 ? 1 : +num(a.slip.no), at = no >= 1 && no <= n ? no : 0;
+    const more = (Array.isArray(a.slip.more) ? a.slip.more : []).map(x => +num(x)).filter(x => x >= 1 && x <= n && x !== at);
+    if (at) v.photo = names[at - 1]; else if (n) v.photo = '';
+    applyScan(a.slip);
+    if (more.length) v.sc.notes.unshift(`⚠ 选了 ${more.length + 1} 张单，只填第 ${at || 1} 张照片的单，其他的请另外再选`);
+    else if (!a.weigh && n > 1) v.sc.notes.unshift(`⚠ 选了 ${n} 张照片，只填了一张单，其他没有填`);
+    if (n && !at) v.sc.notes.push('不知道哪一张照片是单，所以没有放照片');
+    if (a.weigh) { v.wq = names; v.sc.notes.push('称重照片是另外加上去的，所以 Total 会跟单上不一样'); applyWeigh(a.weigh, [at, ...more]); } else { persist(); draw(); }
+    done();
+  };
+  if (!filled()) return go();
+  menu('读到的是单，可是这张已经有数字', [['存好这张，开新的来填', () => { const q = v.wq; delete v.wq; save(); start(blank()); v.wq = q; go(); }], ['盖掉这张', go, 1], ['取消', () => { close(); draw(); }]]);
 }
 function parseWeigh(t) {
   if (!t || t.includes(PH)) return null;
@@ -983,7 +1031,7 @@ function parseWeigh(t) {
   try { const j = JSON.parse(t.slice(a, b + 1).replace(/\u00a0/g, ' ').replace(/,(\s*[}\]])/g, '$1')); return j && j.wt && Array.isArray(j.rows) ? j : null; } catch (e) { return null; }
 }
 const emptyRow = r => !(r.q || r.p || r.t || r.g || r.ph || r.neg);
-function applyWeigh(j) {
+function applyWeigh(j, skip = []) { // skip：是单的那几张，不用留一行
   const names = v.wq || [], n = names.length, un = (Array.isArray(j.unsure) ? j.unsure : []).map(String), yel = [], notes = [];
   const two = s => { const p = s.split('.'); return p[1] && p[1].length > 2 ? p[0] + '.' + p[1].slice(0, 2) : s; }, val = x => two(num(x).replace(/^-/, ''));
   const got = j.rows.filter(Array.isArray).map(r => {
@@ -994,6 +1042,7 @@ function applyWeigh(j) {
   while (v.rows.length && emptyRow(v.rows[v.rows.length - 1])) v.rows.pop(); // 后面的空行不要，接着填
   const at0 = v.rows.length;
   names.forEach((ph, i) => {
+    if (skip.includes(i + 1)) return;
     const g = got.filter(x => x.no === i + 1); if (!g.length) g.push({ u: 'gm', q: '', p: '', g: '', mk: '' }); // 漏读的也留一行，照片还在
     g.forEach(x => {
       const k = v.rows.length, gm = x.u === 'gm', row = Object.assign(nRow(x.u), { q: x.q, p: x.p, g: x.g, ph }), no = i + 1;
@@ -1008,38 +1057,18 @@ function applyWeigh(j) {
     });
     if (g.length > 1) notes.push(`${lineNo(v.rows.length - g.length)}开始有 ${g.length} 行是同一张照片`);
   });
-  const bad = got.filter(x => !(x.no >= 1 && x.no <= n)).length;
+  const bad = got.filter(x => !(x.no >= 1 && x.no <= n) || skip.includes(x.no)).length;
   if (bad) notes.push(`答案多了 ${bad} 行对不到照片，没有填`);
   if (v.W) notes.push('总重量是自己填的，没有加进新的，请对一次');
   if (v.sub || v.total) notes.push(`${[v.sub && 'Subtotal', v.total && 'Total'].filter(Boolean).join('、')} 是自己填的，没有加进新的`);
   const s = v.sc || (v.sc = { yel: [], notes: [] });
-  s.yel.push(...yel); s.notes = [...marks, ...s.notes, ...notes]; s.w = n; // 退货的提醒排最前面
+  s.yel.push(...yel); s.notes = [...marks, ...s.notes, ...notes]; s.w = n - skip.filter(Boolean).length; // 退货的提醒排最前面
   delete v.wq; db.wait = false; if (N) N.waiting(false);
   cur = { t: 'row', i: at0, f: 'q' }; ci = 0; db.dirty = true;
   persist(); close(); setPad(false); draw(true); loadThumbs();
 }
 
-/* ---------- 按钮 ---------- */
-function weighMenu() {
-  const n = ai(), a = { paste };
-  AIS.forEach((x, i) => { a['ai' + i] = () => { db.ai = x; persist(); weighMenu(); }; });
-  sheet(`<h3>称重照片</h3><div class="lab">用哪个来读</div><div class="ai">${AIS.map((x, i) => `<button data-x="ai${i}" class="${x === n ? 'on' : ''}" aria-pressed="${x === n}">${x}</button>`).join('')}</div><div class="stp"><i>1</i><div>选照片，发去 ${n}<small>一次最多 ${WMAX} 张，一张照片填一行</small></div></div><div class="stp"><i>2</i><div>${n} 读好后，按「复制」</div></div><div class="stp" style="border:0"><i>3</i><div>回到算单，按「贴上」<small>接在后面填，不会盖掉已经填好的</small></div></div>
-<div class="btn ok fi" style="height:54px;font-size:18px;margin-top:8px;flex:none">从相册选几张<input type="file" id="wf" accept="image/*" multiple aria-label="从相册选几张"></div><div class="bt" style="grid-template-columns:1fr 1fr;margin-top:10px"><div class="btn fi">拍一张<input type="file" id="wc" accept="image/*" capture="environment" aria-label="拍一张"></div><button class="btn" data-x="paste">贴上答案</button></div><div class="lab" id="wsay" role="status" style="margin:8px 0 0;min-height:20px"></div>`, a);
-  // 手指直接按到透明的选照片格子，不靠程序代按（有的手机、有的 App 里面会挡）
-  const say = t => { const e = $('#wsay'); if (e) e.textContent = t; };
-  ['#wf', '#wc'].forEach(s => {
-    const e = $(s); let away = false, tm;
-    const gone = () => { away = true; };
-    e.onclick = () => {
-      away = false; say('按到了，等手机打开…'); addEventListener('blur', gone); document.addEventListener('visibilitychange', gone);
-      clearTimeout(tm); tm = setTimeout(() => { if (!away && !document.hidden && document.hasFocus()) say(s === '#wc' ? '手机没有打开相机，请再按一次' : '手机没有打开相册，请再按一次'); }, 3000);
-    };
-    e.oncancel = () => { clearTimeout(tm); say('没有选照片就回来了'); };
-    e.onchange = () => { clearTimeout(tm); N.weighIn([...e.files]); };
-  });
-}
-if (N && N.weighIn) $('#weigh').onclick = weighMenu; else { $('#weigh').hidden = true; $('#two').classList.add('no3'); }
-window.onWeigh = names => { v.wq = names; db.wait = true; N.waiting(true); db.dirty = true; persist(); close(); draw(); };
+window.onWeigh = names => { v.wq = names; db.wait = true; N.waiting(true); db.dirty = true; persist(); close(); setPad(false); draw(); };
 
 /* ---------- 每行的小照片 ---------- */
 const thumbs = {}, busy = {};
@@ -1224,18 +1253,19 @@ const unYel = id => { if (v.sc && v.sc.yel.includes(id)) { v.sc.yel = v.sc.yel.f
 function banner() {
   const B = $('#ban');
   if (db.wait) {
-    B.innerHTML = `<div><b>等 ${ai()} 的答案${v.wq ? `（${v.wq.length} 张照片）` : ''}</b><br>在 ${ai()} 按「复制」，回来按「贴上」</div><button data-s="paste">贴上</button><button data-s="again">再发一次</button><button data-s="x" class="xx" aria-label="关掉">✕</button>`;
+    B.className = 'y'; B.innerHTML = `<div><b>⏳ 等 ${ai()} 的答案${v.wq ? `（${v.wq.length} 张照片）` : ''}</b><br>在 ${ai()} 按「复制」，回来按「贴上」</div><button data-s="paste">贴上</button><button data-s="again">再发一次</button><button data-s="x" class="xx" aria-label="关掉">✕</button>`;
   } else if (v.sc) {
     const it = items(), tot = it.find(x => x[0] === 'tot'), L = [];
     const bad = it.filter(([k, , c]) => v.chk[k] && C(v.chk[k]) !== c && k !== 'tot' && !(k === 'sub' && !o.hasGold && C(v.chk.sub) === o.total));
     const wt = v.chk.tot ? C(v.chk.tot) : null;
-    if (v.sc.w) L.push(`<b>读好 ${v.sc.w} 张称重照片</b>`);
+    if (v.sc.w) L.push(`<b>✓ 读好 ${v.sc.w} 张称重照片</b>`);
     if (v.sc.w && wt === null) ; // 只有称重照片，没有单上的 Total 可以比
     else if (!tot || wt === null) L.push(`<b class="q">${wt === null ? '单上没写 Total，没得比' : '还没算到 Total'}</b>`);
     else L.push(wt === tot[2] ? `<b>✓ Total ${rm(wt)} 跟单上一样</b>` : `<b class="q">✗ Total 单上写 ${fmt(wt).replace(/\.00$/, '')}，算出来 ${fmt(tot[2]).replace(/\.00$/, '')}</b>`);
     v.sc.notes.forEach(n => L.push(n[0] === '⚠' ? `<b class="q">${esc(n)}</b>` : esc(n)));
     bad.forEach(([k, n, c]) => { const w = C(v.chk[k]), d = w - c; L.push(`${n} 单上写 ${fmt(w).replace(/\.00$/, '')}，${d > 0n ? '多' : '少'} ${fmt(d < 0n ? -d : d)}`); });
-    if (v.sc.yel.length) L.push(`黄色 ${v.sc.yel.length} 格看不清楚，请对一次`);
+    if (v.sc.yel.length) L.push(`👉 黄色 ${v.sc.yel.length} 格看不清楚，请对一次`);
+    B.className = /✗|⚠/.test(L.join('')) || bad.length ? 'x' : v.sc.yel.length || v.sc.notes.length || v.sc.newc && !v.cust ? 'y' : 'g';
     const more = L.length - 4, lk = v.sc.like && !v.cust && db.custs.find(c => c.name === v.sc.like);
     B.innerHTML = (lk ? `<div class="ask"><div>单上写<b>${esc(v.sc.newc)}</b></div><div>是不是这个旧顾客？<b>${esc(lk.name)}　× ${three(lk.rate)}%</b></div><p><button data-s="yes">是，就是他</button><button data-s="addc" class="nw">不是，加新顾客</button></p><button data-s="oth" class="ot">选别的顾客</button></div>` : '') + `<div data-s="chk">${L.slice(0, more > 0 ? 3 : 4).join('<br>')}${more > 0 ? `<br>还有 ${more + 1} 个，按这里看` : ''}</div>${v.sc.newc && !v.cust && !lk ? '<button data-s="addc">加新顾客</button>' : ''}${v.photo ? '<button data-s="photo">看照片</button>' : ''}<button data-s="x" class="xx" aria-label="关掉">✕</button>`;
   } else B.innerHTML = '';
@@ -1259,29 +1289,41 @@ $('#ban').addEventListener('click', e => {
 });
 
 /* ---------- 按钮 ---------- */
+/* 照相机按钮：扫描单（打开相机）或从照片选几张。照片是单还是称重，由 AI 分 */
 function scanMenu() {
-  const n = ai(), a = {
+  const n = ai(), nat = !(N && N.weighIn), a = {
     cam: () => N && N.scan(true, prompt(), n), pick: () => N && N.scan(false, prompt(), n), paste,
-    same: () => { delete v.wq; db.wait = true; N.waiting(true); touch(); N.send(v.photo, prompt(), n); close(); draw(); }
+    same: () => { const p = v.photo; if (nat) { delete v.wq; db.wait = true; N.waiting(true); touch(); N.send(p, prompt(), n); } else { v.wq = [p]; db.wait = true; N.waiting(true); touch(); N.sendW(v.wq); } close(); draw(); }
   };
   AIS.forEach((x, i) => { a['ai' + i] = () => { db.ai = x; persist(); scanMenu(); }; });
-  sheet(`<h3>扫描单</h3><div class="lab">用哪个来读</div><div class="ai">${AIS.map((x, i) => `<button data-x="ai${i}" class="${x === n ? 'on' : ''}" aria-pressed="${x === n}">${x}</button>`).join('')}</div><div class="stp"><i>1</i><div>拍单，发去 ${n}<small>要读什么，App 会帮你写好、复制好</small></div></div><div class="stp"><i>2</i><div>${n} 读好后，按「复制」</div></div><div class="stp" style="border:0"><i>3</i><div>回到算单，按「贴上」<small>iPhone 会问你一次，再按「粘贴」</small></div></div>
-${v.photo ? `<button class="btn" style="flex:none;margin-top:4px;color:var(--go);font-weight:600" data-x="same">用刚才的照片，发去 ${n}</button>` : ''}<button class="btn ok" style="height:54px;font-size:18px;margin-top:8px;flex:none" data-x="cam">拍照</button><div class="bt" style="grid-template-columns:1fr 1fr;margin-top:10px"><button class="btn" data-x="pick">从相册选</button><button class="btn" data-x="paste">贴上答案</button></div>`, a);
+  const big = (x, id, t, s, svg, at) => nat ? `<button class="btn ok cho" data-x="${x}">${svg}<span>${t}<small>${s}</small></span></button>` : `<div class="btn ok cho fi">${svg}<span>${t}<small>${s}</small></span><input type="file" id="${id}" accept="image/*" ${at} aria-label="${t}"></div>`;
+  sheet(`<h3>照片</h3><div class="lab">用哪个来读</div><div class="ai">${AIS.map((x, i) => `<button data-x="ai${i}" class="${x === n ? 'on' : ''}" aria-pressed="${x === n}">${x}</button>`).join('')}</div>
+${big('cam', 'wc', '扫描单', '打开相机来拍', '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>', 'capture="environment"')}
+${big('pick', 'wf', '从照片中选择', `单或称重照片都可以，自己会分`, '<svg width="30" height="30" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 2 4-4 5 5"/></svg>', 'multiple')}
+${v.photo ? `<button class="btn" style="flex:none;margin-top:10px;color:var(--go);font-weight:600" data-x="same">用刚才的照片，再发去 ${n}</button>` : ''}<button class="btn" style="flex:none;margin-top:10px" data-x="paste">贴上答案</button><div class="lab" id="wsay" role="status" style="margin:8px 0 0;min-height:20px"></div>`, a);
+  if (nat) return;
+  // 手指直接按到透明的选照片格子，不靠程序代按（有的手机、有的 App 里面会挡）
+  const say = t => { const e = $('#wsay'); if (e) e.textContent = t; };
+  ['#wf', '#wc'].forEach(s => {
+    const e = $(s); let away = false, tm;
+    const gone = () => { away = true; };
+    e.onclick = () => {
+      away = false; say('按到了，等手机打开…'); addEventListener('blur', gone, { once: true }); document.addEventListener('visibilitychange', gone, { once: true });
+      clearTimeout(tm); tm = setTimeout(() => { if (!away && !document.hidden && document.hasFocus()) say(s === '#wc' ? '手机没有打开相机，请再按一次' : '手机没有打开相册，请再按一次'); }, 3000);
+    };
+    e.oncancel = () => { clearTimeout(tm); say('没有选照片就回来了'); };
+    e.onchange = () => { clearTimeout(tm); N.weighIn([...e.files]); };
+  });
 }
-const filled = () => used() && (v.rows.some(r => r.q || r.p || r.t) || v.W || v.total);
-$('#scan').onclick = () => {
-  if (db.wait || !filled()) return scanMenu();
-  menu('这张单已经有数字', [['存好这张，开新的来扫描', () => { save(); start(blank()); scanMenu(); }], ['扫描，盖掉这张', scanMenu, 1], ['取消', close]]);
-};
+const filled = () => used() && v.rows.some(r => r.q || r.p || r.t) || !!(v.W || v.total);
+$('#scan').onclick = scanMenu;
 let manual = false;
 function paste() { manual = true; if (N) N.paste(); else navigator.clipboard.readText().then(onClip); }
 window.onClip = t => {
   const m = manual; manual = false;
-  const w = parseWeigh(t);
-  if (w) { if (!v.wq) return m && toast('没有在等的称重照片'); if (N) N.used(); applyWeigh(w); return toast('填好了，请对一次'); }
-  const j = parseScan(t);
-  if (j) { if (N) N.used(); applyScan(j); return toast('填好了，请对一次'); }
-  if (m) toast(t && /"(sd|wt)"/.test(t) && !t.includes(PH) ? '答案不完整，请再复制一次' : '还没有复制到答案');
+  const a = parseAns(t);
+  if (a) { if (a.weigh && !v.wq) return m && toast('没有在等的称重照片'); return applyAns(a); }
+  if (m) toast(t && /"(sd|wt|both)"/.test(t) && !t.includes(PH) ? '答案不完整，请再复制一次' : '还没有复制到答案');
 };
 window.onFocusApp = () => { if (db.wait && N) N.paste(); };
 window.onPhoto = name => { if (!name) return toast('没有照片'); v.photo = name; delete v.wq; db.wait = true; N.waiting(true); db.dirty = true; persist(); close(); draw(); };
