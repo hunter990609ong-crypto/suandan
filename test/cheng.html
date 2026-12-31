@@ -183,7 +183,7 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
   <button class="b" id="clear">清空</button>
   <button class="b go2" id="next">下一张</button>
 </header>
-<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v12</div>
+<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v13</div>
 <div id="ban"></div>
 <div class="r h"><div class="no">#</div><div class="ph0">照片</div><div class="p">数量</div><div></div><div class="p">单价</div><div>工钱 RM</div></div>
 <div id="rows"></div>
@@ -204,14 +204,14 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
   const get = async n => mem[n] || (n ? tx('readonly', s => s.get(n)).then(x => x && new Blob([x], { type: 'image/jpeg' })).catch(() => null) : null);
   const clip = t => { try { return navigator.clipboard.writeText(t).then(() => true, () => false); } catch (e) { return Promise.resolve(false); } };
 
-  async function shrink(file, max = 2000, no = 0) { // 缩到最长边 2000；浏览器会自动把照片转正。no：上面加一条白边写号码，给 AI 认是第几张（不盖到照片）
+  async function shrink(file, max = 2000, no = 0, ask = '') { // 缩到最长边 2000；浏览器会自动把照片转正。no：上面加一条白边写号码，给 AI 认是第几张（不盖到照片）
     const url = URL.createObjectURL(file);
     try {
       const im = new Image(); im.src = url; await im.decode();
       const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
       c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
       const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height);
-      if (no) { const h = Math.round(Math.max(c.width, c.height) * .07), bar = Math.round(h * 1.2); c.height += bar; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, bar, c.width, c.height - bar); g.fillStyle = '#d6001c'; g.fillRect(0, 0, h * 1.5, bar); g.fillStyle = '#fff'; g.font = `bold ${h}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(no, h * .75, h * .64); }
+      if (no) { const h = Math.round(Math.max(c.width, c.height) * .07), bar = Math.round(h * 1.2); c.height += bar; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, bar, c.width, c.height - bar); g.fillStyle = '#d6001c'; g.fillRect(0, 0, h * 1.5, bar); g.fillStyle = '#fff'; g.font = `bold ${h}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(no, h * .75, h * .64); if (ask) { g.fillStyle = '#000'; g.textAlign = 'left'; g.font = `bold ${Math.min(h * .7, (c.width - h * 1.9) / ask.length)}px sans-serif`; g.fillText(ask, h * 1.75, h * .64); } }
       return await new Promise(ok => c.toBlob(ok, 'image/jpeg', .85));
     } finally { URL.revokeObjectURL(url); }
   }
@@ -229,28 +229,29 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
   }
   /* 称重照片：手机里存干净的，几张一起发的，发出去的那份上面有号码 */
   const lab = {};
-  async function labels(names) { return Promise.all(names.map(async (n, i) => { const k = n + '#' + (names.length > 1 ? i + 1 : 0); if (!lab[k]) { const b = await get(n); if (!b) return null; lab[k] = names.length > 1 ? await shrink(b, 2000, i + 1) : b; } return new File([lab[k]], `${i + 1}.jpg`, { type: 'image/jpeg' }); })); }
+  async function labels(names) { return Promise.all(names.map(async (n, i) => { const G = ai() === 'Gemini', k = n + '#' + (G ? 'g' : '') + (G || names.length > 1 ? i + 1 : 0); if (!lab[k]) { const b = await get(n); if (!b) return null; lab[k] = G || names.length > 1 ? await shrink(b, 2000, i + 1, G ? '称重照片：抄重量和手写的单价' : '') : b; } return new File([lab[k]], `${i + 1}.jpg`, { type: 'image/jpeg' }); })); }
   /* 说明图：把要读什么写成一张图，跟照片一起发，就不用自己粘贴（用户要的） */
   const note = {};
-  async function noteImg(n) {
-    if (note[n]) return note[n];
-    const c = document.createElement('canvas'), g = c.getContext('2d'), W = 1536, F = '30px sans-serif', LH = 42, L = [];
+  const notes = async n => ai() !== 'Gemini' ? [await noteImg(n)] : n > WMAX - 1 ? [await noteImg(n, true)] : [await noteImg(n, true), await noteImg(n)]; // Gemini 先看大字的
+  async function noteImg(n, big) {
+    const key = (big ? 'b' : '') + n; if (note[key]) return note[key];
+    const c = document.createElement('canvas'), g = c.getContext('2d'), W = 1536, F = big ? 'bold 54px sans-serif' : '30px sans-serif', LH = big ? 76 : 42, L = [], red = new Set();
     g.font = F;
-    mixPrompt(n, true).split('\n').forEach(p => { let s = ''; for (const ch of p) { if (g.measureText(s + ch).width > W - 80) { L.push(s); s = ''; } s += ch; } L.push(s); });
+    (big ? bigNote() : mixPrompt(n, true)).split('\n').forEach(p => { if (big && p[0] === '!') { p = p.slice(1); red.add(L.length); } let s = ''; for (const ch of p) { if (g.measureText(s + ch).width > W - 80) { L.push(s); s = ''; } s += ch; } L.push(s); });
     c.width = W; c.height = L.length * LH + 80; g.fillStyle = '#fff'; g.fillRect(0, 0, W, c.height); g.fillStyle = '#000'; g.font = F; g.textBaseline = 'top';
-    L.forEach((s, i) => g.fillText(s, 40, 40 + i * LH));
-    const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9)); return note[n] = new File([b], '0.jpg', { type: 'image/jpeg' });
+    L.forEach((s, i) => { g.fillStyle = red.has(i) ? '#d6001c' : '#000'; g.fillText(s, 40, 40 + i * LH); });
+    const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9)); return note[key] = new File([b], big ? '00.jpg' : '0.jpg', { type: 'image/jpeg' });
   }
   async function sendW(names) {
     const text = mixPrompt(names.length); clip(text);
     const ph = await labels(names); if (ph.includes(null)) return onNative('照片已经不在了');
-    const fs = [await noteImg(names.length), ...ph];
+    const fs = [...await notes(names.length), ...ph];
     if (!navigator.canShare || !navigator.canShare({ files: fs })) return onNative('这个浏览器不能分享照片，请用手机');
     const d = { files: fs, text }; // 文字也一起带，那个 App 收文字的话就直接在输入框里
     try { await navigator.share(navigator.canShare(d) ? d : { files: fs }); } catch (e) { if (e.name !== 'AbortError') onNative('分享不到，请再按一次'); }
   }
   function readyW(names) {
-    sheet(`<h3>${names.length} 张照片好了</h3><div class="stp"><i>1</i><div>按下面的按钮，选 ${ai()}<small>会多一张写满字的说明图，不要删掉</small></div></div><div class="stp" style="border:0"><i>2</i><div>在 ${ai()} 直接按发送，不用粘贴<small>如果它没有照着读，才长按输入框「粘贴」再发一次</small></div></div><button class="btn ok" style="height:54px;font-size:18px;margin-top:8px;flex:none" data-x="go">发给 ${ai()}</button><button class="btn" style="margin-top:10px;flex:none" data-x="cp">只复制要读什么</button>`, {
+    sheet(`<h3>${names.length} 张照片好了</h3><div class="stp"><i>1</i><div>按下面的按钮，选 ${ai()}<small>会多${ai() === 'Gemini' && names.length < WMAX ? '两' : '一'}张写满字的说明图，不要删掉</small></div></div><div class="stp" style="border:0"><i>2</i><div>在 ${ai()} 直接按发送，不用粘贴<small>如果它没有照着读，才长按输入框「粘贴」再发一次</small></div></div><button class="btn ok" style="height:54px;font-size:18px;margin-top:8px;flex:none" data-x="go">发给 ${ai()}</button><button class="btn" style="margin-top:10px;flex:none" data-x="cp">只复制要读什么</button>`, {
       go: () => { sendW(names); close(); }, cp: async () => toast(await clip(mixPrompt(names.length)) ? '已复制' : '复制不到')
     });
   }
@@ -278,7 +279,7 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
       i.click();
     },
     async weighIn(all) { // 选好的照片（weigh.js 的选单里直接按到手机的选照片）
-        const fs = all.slice(0, WMAX); if (!fs.length) return onNative('没有选到照片');
+        const M = wmax(), fs = all.slice(0, M); if (!fs.length) return onNative('没有选到照片');
         const names = [], t0 = Date.now(), say = s => sheet(`<h3>${s}</h3><div class="lab">等一下，不要关掉</div>`); let bad = 0, lost = false;
         try {
         for (const [n, f] of fs.entries()) {
@@ -290,8 +291,8 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
           } catch (e) { bad++; }
         }
         if (!names.length) { close(); return onNative('照片打不开'); }
-        await labels(names); await noteImg(names.length); onWeigh(names); readyW(names);
-        if (all.length > WMAX) onNative(`一次最多 ${WMAX} 张，只拿了前面 ${WMAX} 张`); else if (bad) onNative(`${bad} 张照片打不开，没有放进去`); else if (lost) onNative('手机空间不够，照片可能存不到');
+        await labels(names); await notes(names.length); onWeigh(names); readyW(names);
+        if (all.length > M) onNative(`${ai()} 一次最多 ${M} 张，只拿了前面 ${M} 张`); else if (bad) onNative(`${bad} 张照片打不开，没有放进去`); else if (lost) onNative('手机空间不够，照片可能存不到');
         } catch (e) { sheet(`<h3>照片准备不到</h3><div class="lab">${esc(e && e.message || e)}</div><button class="btn" data-x="x">关掉</button>`, { x: () => { close(); draw(); } }); }
     },
     sendW,
@@ -706,7 +707,7 @@ $('#kbar').innerHTML = '<svg width="190" height="30" viewBox="0 0 190 30"><defs>
     setTimeout(() => { P.style.transition = P.style.marginBottom = ''; if (open !== kb) $('#kbar').onclick(); else setPad(kb); }, 170);
   }));
 })();
-$('#kbar').onclick = () => { if (kb) { const L = v.rows.length - 1, r = v.rows[L]; if (L && !r.q && !r.p && !r.t && !r.ph) { v.rows.pop(); if (cur.t === 'row' && cur.i === L) cur.i--; touch(); draw(); } } setPad(!kb); if (kb) draw(true); };
+$('#kbar').onclick = () => { if (kb) { const L = v.rows.length - 1, r = v.rows[L]; if (L && !r.q && !r.p && !r.t && !r.ph) { v.rows.pop(); if (cur.t === 'row' && cur.i === L) cur.i--; touch(); draw(); } if (sortPh()) { touch(); draw(); } } setPad(!kb); if (kb) draw(true); }; // 收键盘时才排，打字时行不会跑掉
 const base = () => $('#pad').offsetHeight;
 const showKb = el => { el.focus(); if (N && N.kb) setTimeout(() => N.kb(), 80); }; // 叫手机打开自己的键盘
 
@@ -1031,6 +1032,7 @@ window.scanReady = true;
 /* 称重照片：一次选几张 → 发给 ChatGPT、Gemini 或 Claude 读重量和单价 → 复制答案 → 一张照片填一行。
    等答案的照片放在 v.wq，每行的照片名字放在 row.ph。照片只在手机里。 */
 const WMAX = 9; // 一次最多几张；再加一张说明图就是 10 张，AI 那边一次通常最多 10 张
+const wmax = () => ai() === 'Gemini' ? WMAX - 1 : WMAX; // Gemini 有两张说明图
 function wPrompt(n) {
   return `请读这 ${n} 张称重照片，把重量和单价照抄下来。不要计算。
 ${PH}，里面是 JSON，不要写别的字。格式（尖括号换成照片上的内容）：
@@ -1060,6 +1062,35 @@ ${prompt(!!img)}
 
 【乙】
 ${wPrompt(n)}`;
+}
+/* 给 Gemini 的说明图：它会把图缩小来看，字多字小就漏掉单价，所以话要短、字要大（用户试过） */
+function bigNote() {
+  return `!这张是说明，不算照片
+!每张称重照片抄两个数字：重量、单价
+重量 = 电子秤屏幕上的数字，小数照抄。
+!单价 = 手写的数字，一定要抄
+单价写在袋子、纸条或照片上，例如 17，就是 1 gm 工钱 17。四位数的款号不是单价。
+红底白字的号码是照片号。一张照片一行，不要漏。
+${PH}，照这个格式：
+{"wt":1,"rows":[["<照片号>","<重量>","<单价>","<单位>","<件数>","<退货的字>"]],"unsure":[]}
+• 只写一个价钱：单位 gm，件数 ""
+• 写 3 x 12/pcs：单价 12，单位 pcs，件数 3
+• 只写 12/pcs：单价 12，单位 pcs，件数 ""
+• 有写 return、退、rosak、defect：那个字放第 6 格，没有就 ""
+• 看不清：写最像的，unsure 加 "3p"（第 3 张的单价）或 "3w"（重量）；完全看不到才写 ""
+如果照片是 JM 的表格单，照另一张小字的说明来读。`;
+}
+/* 有称重照片的行：工钱小到大（gm）→ 尺、K → /pcs → 退货；没有照片的行留在原位（用户定的）。有动到就回 true */
+function sortPh() {
+  const at = v.rows.map((r, i) => r.ph ? i : -1).filter(i => i >= 0), grp = r => r.neg ? 3 : r.u === 'gm' ? 0 : r.u === 'pcs' ? 2 : 1, pr = r => num(r.p) === '' ? 1e12 : +num(r.p);
+  const to = at.slice().sort((a, b) => grp(v.rows[a]) - grp(v.rows[b]) || pr(v.rows[a]) - pr(v.rows[b]) || a - b);
+  if (to.every((x, k) => x === at[k])) return false;
+  const rows = v.rows.slice(), mv = {}; to.forEach((x, k) => { rows[at[k]] = v.rows[x]; mv[x] = at[k]; }); v.rows = rows;
+  const m = i => i in mv ? mv[i] : i;
+  if (v.sc) v.sc.yel = v.sc.yel.map(y => { const [t, i, f] = y.split('.'); return t === 'row' ? `row.${m(+i)}.${f}` : y; });
+  const c = {}; for (const k in v.chk) { const q = /^L(\d+)$/.exec(k); c[q ? 'L' + m(+q[1]) : k] = v.chk[k]; } v.chk = c;
+  if (cur.t === 'row') cur.i = m(cur.i);
+  return true;
 }
 function parseAns(t) { // → { slip, weigh }，看不懂就 null
   const s = parseScan(t), w = parseWeigh(t); if (s || w) return { slip: s, weigh: w };
@@ -1121,7 +1152,7 @@ function applyWeigh(j, skip = []) { // skip：是单的那几张，不用留一�
       if (!x.p || un.includes(no + 'p')) yel.push(`row.${k}.p`);
       if (!gm && x.g && un.includes(no + 'w')) yel.push(`row.${k}.g`);
     });
-    if (g.length > 1) notes.push(`${lineNo(v.rows.length - g.length)}开始有 ${g.length} 行是同一张照片`);
+    if (g.length > 1) notes.push(`第 ${i + 1} 张照片读到 ${g.length} 行，请对一次`);
   });
   const bad = got.filter(x => !(x.no >= 1 && x.no <= n) || skip.includes(x.no)).length;
   if (bad) notes.push(`答案多了 ${bad} 行对不到照片，没有填`);
@@ -1130,7 +1161,7 @@ function applyWeigh(j, skip = []) { // skip：是单的那几张，不用留一�
   const s = v.sc || (v.sc = { yel: [], notes: [] });
   s.yel.push(...yel); s.notes.push(...notes); delete v.min;
   delete v.wq; db.wait = false; if (N) N.waiting(false);
-  cur = { t: 'row', i: at0, f: 'q' }; ci = 0; db.dirty = true;
+  sortPh(); cur = { t: 'row', i: at0, f: 'q' }; ci = 0; db.dirty = true;
   persist(); close(); setPad(false); draw(true); loadThumbs();
 }
 
