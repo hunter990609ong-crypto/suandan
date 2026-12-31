@@ -520,3 +520,17 @@ window.APP = {
   full(title, html, a) { mode = null; $('#layer').innerHTML = `<div class="full" style="bottom:0;z-index:6"><div class="bar"><span>${esc(title)}</span><button data-x="back">返回</button></div><div class="scroll sheet cl" style="padding:0">${html}</div></div>`; acts = Object.assign({ back: () => { close(); draw(); } }, a || {}); }
 };
 window.scanReady = true;
+(() => { // 转去工钱：Android 有加到主画面就开那个，没有就开网站（Main.java 的 gong）；iPhone、电脑开网站
+  const o = $('#zgq'), KEY = 'gqpos', U = 'https://jm-gongqian.web.app/';
+  o.href = U; o.target = '_blank'; o.rel = 'noopener';
+  const home = () => { const a = $('#gm').getBoundingClientRect(), b = $('#bkb').getBoundingClientRect(); return [(a.right + b.left) / 2 - 23, (a.top + a.bottom) / 2 - 23]; }; // 「全部算 gm」和「退货」中间
+  let p = null, d = null, mv = false; try { p = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
+  const put = (x, y) => { o.style.left = Math.max(4, Math.min(innerWidth - 50, x)) + 'px'; o.style.top = Math.max(4, Math.min(innerHeight - 50, y)) + 'px'; };
+  const place = () => { const h = home(); o.hidden = !h; if (h && !d) p ? put(p.x, p.y) : put(h[0], h[1]); };
+  o.onpointerdown = e => { if (e.button) return; mv = false; d = { x: e.clientX, y: e.clientY, l: o.offsetLeft, t: o.offsetTop }; o.setPointerCapture(e.pointerId); };
+  o.onpointermove = e => { if (!d) return; const a = e.clientX - d.x, b = e.clientY - d.y; if (!mv && Math.hypot(a, b) < 8) return; mv = true; o.classList.add('mv'); put(d.l + a, d.t + b); };
+  o.onpointerup = o.onpointercancel = () => { if (d && mv) { p = { x: o.offsetLeft, y: o.offsetTop }; try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { } } d = null; o.classList.remove('mv'); };
+  o.oncontextmenu = o.ondragstart = e => e.preventDefault();
+  o.onclick = e => { if (mv) { e.preventDefault(); mv = false; } else if (N && N.gong) { e.preventDefault(); N.gong(); } };
+  addEventListener('resize', place); const w = new ResizeObserver(place); ['#rows', '#gm', '#tot'].forEach(s => w.observe($(s))); place();
+})();

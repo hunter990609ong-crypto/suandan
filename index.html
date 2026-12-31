@@ -148,7 +148,8 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
 .r.neg,.nokb .r.neg,.r.neg.two,.nokb .r.neg.two,.nokb .r.neg.on{background:var(--red)}
 #rows .r.neg>.no,.nokb #rows .r.neg>.no{background:#b00017;color:#fff}#rows .r.neg .u{color:#fff}#rows .r.neg .t .z0{opacity:.85}
 /* 工钱全部靠右对齐；挤两个的用紫色字。手改的照旧蓝色，退货照旧白色 */
-#rows .t{padding-right:4px}#rows .t span{min-width:0}.r.h>:last-child{padding-right:8px}.r .cell .pg+span{min-width:40px}.r .cell .pg{padding:0 2px}#rows .r.two:not(.neg)>.t{color:#7421c4}#rows .r.two>.no{padding:0}</style></head><body>
+#rows .t{padding-right:4px}#rows .t span{min-width:0}.r.h>:last-child{padding-right:8px}.r .cell .pg+span{min-width:40px}.r .cell .pg{padding:0 2px}#rows .r.two:not(.neg)>.t{color:#7421c4}#rows .r.two>.no{padding:0}
+/* 转去工钱的 logo：按一下就转，按住可以拖 */#zgq{position:fixed;z-index:3;width:46px;height:46px;filter:drop-shadow(0 2px 3px #0007);touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer}#zgq[hidden]{display:none}#zgq.mv{scale:1.15}#zgq>*{display:block;pointer-events:none}@media print{#zgq{display:none!important}}#zgq img{width:46px;height:46px;border-radius:50%;border:2px solid #fff}</style></head><body>
 <header>
   <button class="b m" id="menu" aria-label="菜单"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <button class="nm" id="nm"><span id="cust"></span><span id="meta"></span></button>
@@ -160,6 +161,7 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
 <div id="rows"></div>
 <div id="gmb"><button id="gm"></button><button id="bkb">＋ 退货</button></div>
 <div id="tot"></div>
+<a id="zgq" draggable="false" aria-label="转去工钱"><img src="gq.png" alt=""></a>
 <div id="layer"></div>
 <div id="two"><button id="scan"><svg width="19" height="19" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>扫描单</button><button id="kbar"></button></div>
 <div id="pad"></div>
