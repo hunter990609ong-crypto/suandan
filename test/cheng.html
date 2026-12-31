@@ -163,7 +163,8 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
 #tot,#tot>*{touch-action:none}#tot.scr,#tot.scr>*{touch-action:pan-y}
 .iss.inrow:not(.nokb) #tot>.md{display:none}
 .iss #tot [data-c="x.0.sub"],.iss #tot .rt[data-c="x.0.total"],.iss #tot .uw:has(i),.iss #tot .pu:has(i){text-decoration:line-through}#tot s,.iss #tot [data-c]{text-decoration-thickness:1.5px}
-#ban.all{flex-wrap:nowrap;align-items:flex-start;max-height:44dvh;overflow-y:auto}#ban.all p{margin:0;font-size:16px}#ban.all>div{flex:1 1 0!important}
+#ban.all{flex-wrap:nowrap;align-items:flex-start;max-height:44dvh;overflow-y:auto}#ban.all{position:relative}#ban.all>.xx{position:absolute;right:4px;top:4px}#ban.all p{margin:0;font-size:16px;display:flex;align-items:center;gap:8px;min-height:50px;border-top:1px solid #fff4}#ban.all b{display:block;padding-bottom:8px}#ban.all p span{flex:1;min-width:0}#ban.all p button{color:#17231f;font-size:16px;height:40px;padding:0 13px}#ban button.okb,#ban.all p button.okb{background:#0b8f4d;color:#fff;border:2px solid #fff;font-size:17px;font-weight:700;padding:0 14px}
+#ban.all>div{flex:1 1 0!important}
 .r .cell .pg.no.yl{display:flex!important;color:var(--ink)}
 .cho{height:74px;margin-top:10px;flex:none;border-radius:14px;padding:0 18px;display:flex;align-items:center;gap:14px;text-align:left;font-size:19px;font-weight:700;line-height:1.3}.cho svg{flex:none}.cho small{display:block;font-size:13px;font-weight:400}
 #ban.one{flex-wrap:nowrap;padding:5px 8px 5px 14px}#ban.one>div{flex:1 1 0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ban.one>button{flex:none!important;height:38px;padding:0 18px}#ban.one small{font-size:14px;margin-left:10px}
@@ -183,7 +184,7 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
   <button class="b" id="clear">清空</button>
   <button class="b go2" id="next">下一张</button>
 </header>
-<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v14</div>
+<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v15</div>
 <div id="ban"></div>
 <div class="r h"><div class="no">#</div><div class="ph0">照片</div><div class="p">数量</div><div></div><div class="p">单价</div><div>工钱 RM</div></div>
 <div id="rows"></div>
@@ -1355,10 +1356,13 @@ function banner() {
   if (db.wait) {
     B.className = 'y'; B.innerHTML = `<div><b>⏳ 等 ${ai()} 的答案${v.wq ? `（${v.wq.length} 张照片）` : ''}</b><br>在 ${ai()} 按「复制」，回来按「贴上」</div><button data-s="paste">贴上</button><button data-s="again">再发一次</button><button data-s="x" class="xx" aria-label="关掉">✕</button>`;
   } else if (miss().length + asks().length) { // 一开始全部写出来，按一下或按 ✕ 就收成一行；打开键盘也会收，不挡住要填的格子（用户定的）
-    const ms = miss(), r = asks()[0], n = ms.length + asks().length, left = n > 1 ? `<small>还有 ${n - 1} 个</small>` : '';
-    if (!v.min) { B.className = asks().length ? 'x all' : 'y all'; B.innerHTML = `<div data-s="min"><b>有 ${n} 个问题</b>${[...ms.map(x => [x.i, `<p>${lineNo(x.i)}${x.s}</p>`]), ...asks().map(r => [v.rows.indexOf(r), `<p>${lineNo(v.rows.indexOf(r))}写「${esc(r.mk)}」，${r.neg ? '当退货减' : '还没有减'}</p>`])].sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</div><button data-s="min" class="xx" aria-label="收成一行">✕</button>`; }
-    else if (ms.length) { B.className = 'y one'; B.innerHTML = `<div data-s="max"><b>${lineNo(ms[0].i)}${ms[0].s}</b>${left}</div><button data-s="go">去填</button>`; }
-    else { B.className = 'x one'; B.innerHTML = `<div data-s="max"><b>${lineNo(v.rows.indexOf(r))}写「${esc(r.mk)}」，${r.neg ? '当退货减' : '还没有减'}</b>${left}</div><button data-s="ok">对了</button>`; }
+    // 每个问题自己有按钮：缺的「去填」，看不清的「去改」或「✓ 对了」，退货「✓ 对了」（用户说找不到，所以做大、做绿色）
+    const Q = [...miss().map(x => ({ i: x.i, f: x.f, s: x.s, w: v.rows[x.i][x.f] })), ...asks().map(r => ({ i: v.rows.indexOf(r), f: '', s: `写「${esc(r.mk)}」，${r.neg ? '当退货减' : '还没有减'}` }))].sort((a, b) => a.i - b.i), n = Q.length, left = n > 1 ? `<small>还有 ${n - 1} 个</small>` : '';
+    const say = x => `${lineNo(x.i)}${x.s}${x.f && x.w ? `：${esc(x.w)}` : ''}`, bt = (x, s, t, c = '') => `<button data-s="${s}" data-i="${x.i}" data-f="${x.f}"${c}>${t}</button>`;
+    const act = (x, one) => (x.f && !(one && x.w) ? bt(x, 'go', x.w ? '去改' : '去填') : '') + (!x.f || x.w ? bt(x, 'ok', '✓ 对了', ' class="okb"') : '');
+    const col = asks().length ? 'x' : 'y';
+    if (!v.min) { B.className = col + ' all'; B.innerHTML = `<div data-s="min"><b>有 ${n} 个问题</b>${Q.map(x => `<p><span>${say(x)}</span>${act(x)}</p>`).join('')}</div><button data-s="min" class="xx" aria-label="收成一行">✕</button>`; }
+    else { B.className = (Q[0].f ? 'y' : 'x') + ' one'; B.innerHTML = `<div data-s="max"><b>${say(Q[0])}</b>${left}</div>${act(Q[0], true)}`; }
   } else if (v.sc) {
     const it = items(), tot = it.find(x => x[0] === 'tot'), L = [];
     const bad = it.filter(([k, , c]) => v.chk[k] && C(v.chk[k]) !== c && k !== 'tot' && !(k === 'sub' && !o.hasGold && C(v.chk.sub) === o.total));
@@ -1386,6 +1390,7 @@ function banner() {
     if (e) e.classList.add('yl');
   });
 }
+let okAt = 0;
 $('#ban').addEventListener('click', e => {
   const b = e.target.closest('[data-s]'); if (!b) return;
   const s = b.dataset.s;
@@ -1396,8 +1401,12 @@ $('#ban').addEventListener('click', e => {
   if (s === 'paste') paste();
   if (s === 'again') { if (v.wq) N.sendW(v.wq, ai()); else if (v.photo) N && N.send(v.photo, prompt(), ai()); else scanMenu(); }
   if (s === 'x') { if (db.wait) { db.wait = false; delete v.wq; if (N) N.waiting(false); } else v.sc = null; touch(); draw(); }
-  if (s === 'ok') { delete asks()[0].mk; if (!kb) sortPh(); touch(); draw(); }
-  if (s === 'go') toIssue();
+  if (s === 'ok') {
+    if (Date.now() - okAt < 350) return; okAt = Date.now(); // 按一下，下一个会补上来，连按两下不要算两个
+    const { i, f } = b.dataset; if (f) unYel(`row.${i}.${f}`); else delete v.rows[i].mk;
+    if (!kb) sortPh(); touch(); draw(); if (!held()) toast('✓ 全部对好了');
+  }
+  if (s === 'go') { setPad(true); cur = { t: 'row', i: +b.dataset.i, f: b.dataset.f }; draw(true); }
   if (s === 'min') { v.min = true; touch(); draw(); }
   if (s === 'max') { delete v.min; if (kb) setPad(false); touch(); draw(); }
   if (s === 'all') { setPad(false); draw(); }
