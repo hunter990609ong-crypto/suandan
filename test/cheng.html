@@ -154,9 +154,12 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
 .fi{position:relative;overflow:hidden;display:grid;place-items:center}.fi:active{opacity:.7}.fi input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:60px;cursor:pointer}.fi input::file-selector-button{width:100%;height:100%;cursor:pointer}
 #two,#gmb{touch-action:none}#two{grid-template-columns:1fr}#two button,#gmb button{touch-action:none}
 /* 收放键盘：中间圆圆鼓起来的银边，里面白箭头（照用户给的图） */
-#gmb{position:relative;z-index:2;border-top:0;padding:9px 14px 5px;background:linear-gradient(#e6e8e7,#f1f3f2 14px)}#gmb:before,#gmb:after{content:"";position:absolute;box-sizing:border-box;top:0;height:3px;width:calc(50% - 79px);background:linear-gradient(#fff,#8d9391 60%,#c9cecc);box-shadow:0 -2px 4px #0003;pointer-events:none}#gmb:before{left:0}#gmb:after{right:0}
-#kbar{position:absolute;left:50%;top:-24px;transform:translateX(-50%);width:160px;height:calc(100% + 24px);color:#fff}#kbar svg,.nokb #kbar svg{position:absolute;left:0;top:0;transform:none;overflow:visible;filter:drop-shadow(0 -2px 2px #0003)}#kbar .ch{transform-box:fill-box;transform-origin:center;transform:scaleY(-1);transition:transform .15s}.nokb #kbar .ch{transform:none}#kbar:active svg{opacity:.75}
-#rows{padding-bottom:24px}
+#gmb{position:relative;z-index:2;border-top:0;padding:10px 14px 6px;background:linear-gradient(#e6e8e7,#f1f3f2 14px)}
+#kbar{position:absolute;left:50%;top:-26px;transform:translateX(-50%);width:150px;height:31px;color:#fff}#kbar svg,.nokb #kbar svg{position:absolute;left:-20px;top:0;transform:none;overflow:visible;pointer-events:none;filter:drop-shadow(0 -1.5px 2px #0003)}#kbar .ch{transform-box:fill-box;transform-origin:center;transform:scaleY(-1);transition:transform .15s}.nokb #kbar .ch{transform:none}#kbar:active .ch{opacity:.5}
+/* 相机：黑色，在两个按钮中间；下面黄色那条拿掉了（用户定的） */
+#scan{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);width:84px;height:40px;display:grid;place-items:center;color:#111}#scan:active{opacity:.5}
+#two,.nokb #two{display:block;height:0;padding:0}.nokb #two{height:calc(8px + env(safe-area-inset-bottom)*.6)}
+#rows{padding-bottom:26px}
 #tot,#tot>*{touch-action:none}#tot.scr,#tot.scr>*{touch-action:pan-y}
 .iss.inrow:not(.nokb) #tot>.md{display:none}
 .iss #tot [data-c="x.0.sub"]:not(:empty):before,.iss #tot .rt[data-c="x.0.total"]:not(:empty):before,.iss #tot .uw.o:has(i):before,.iss #tot .pu:has(i):before{content:"～"}.iss #tot .uw:before,.iss #tot .pu:before{font-size:12px}.iss #tot .uw{font-size:13px;letter-spacing:-.4px}
@@ -180,14 +183,14 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
   <button class="b" id="clear">清空</button>
   <button class="b go2" id="next">下一张</button>
 </header>
-<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v10</div>
+<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v11</div>
 <div id="ban"></div>
 <div class="r h"><div class="no">#</div><div class="ph0">照片</div><div class="p">数量</div><div></div><div class="p">单价</div><div>工钱 RM</div></div>
 <div id="rows"></div>
-<div id="gmb"><button id="gm"></button><button id="kbar"></button><button id="bkb">＋ 退货</button></div>
+<div id="gmb"><button id="gm"></button><button id="kbar"></button><button id="scan" aria-label="拍照或选照片"><svg width="32" height="32" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button id="bkb">＋ 退货</button></div>
 <div id="tot"></div>
 <div id="layer"></div>
-<div id="two"><button id="scan" aria-label="拍照或选照片"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
+<div id="two"></div>
 <div id="pad"></div>
 <div id="toast" role="status"></div>
 <script>
@@ -669,7 +672,7 @@ function fit() {
   let h = Math.min(40, Math.floor($('#rows').clientHeight / v.rows.length)); if (h < 23) h = 30; // 反正一页放不下，就不要挤
   $('#rows').style.setProperty('--rh', h + 'px'); $('#rows').style.setProperty('--rf', (h < 28 ? 16 : h < 34 ? 17 : 18) + 'px');
 }
-$('#kbar').innerHTML = '<svg width="160" height="28" viewBox="0 0 160 28"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#59605d"/><stop offset=".6" stop-color="#8f9593"/><stop offset="1" stop-color="#e6e8e7"/></linearGradient><linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe3e1"/><stop offset="1" stop-color="#9aa09e"/></linearGradient></defs><path fill="url(#hg)" stroke="none" d="M0 27C42 27 48 3 80 3S118 27 160 27Z"/><path fill="none" stroke="url(#hs)" stroke-width="3" stroke-linecap="butt" d="M0 25.5C42 25.5 48 2 80 2S118 25.5 160 25.5"/><path class="ch" fill="none" stroke="#fff" stroke-width="3" d="M73 18l7-7 7 7"/></svg>';
+$('#kbar').innerHTML = '<svg width="190" height="30" viewBox="0 0 190 30"><defs><linearGradient id="hg" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="30"><stop offset="0" stop-color="#555c59"/><stop offset=".55" stop-color="#8b918f"/><stop offset="1" stop-color="#e6e8e7"/></linearGradient><linearGradient id="hs" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="27"><stop offset="0" stop-color="#e4e7e6"/><stop offset="1" stop-color="#a3a9a7"/></linearGradient></defs><path fill="url(#hg)" stroke="none" d="M0 26C43 26 55 3 95 3S147 26 190 26V30H0Z"/><path fill="none" stroke="url(#hs)" stroke-width="2.4" d="M-900 26H0C43 26 55 3 95 3S147 26 190 26H1090"/><path class="ch" fill="none" stroke="#fff" stroke-width="2.8" d="M88 18l7-6.5 7 6.5"/></svg>';
 /* 从「全部算 gm」到键盘整块都可以拉：往下滑收键盘，往上滑打开，跟着手指走；按中间鼓起来的箭头也可以（用户定的） */
 (() => {
   const P = $('#pad'); let g = null, slid = false;
