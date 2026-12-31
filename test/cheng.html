@@ -153,10 +153,12 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
 /* 称重照片（weigh.js） */
 .fi{position:relative;overflow:hidden;display:grid;place-items:center}.fi:active{opacity:.7}.fi input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:60px;cursor:pointer}.fi input::file-selector-button{width:100%;height:100%;cursor:pointer}
 #two,#gmb{touch-action:none}#two{grid-template-columns:1fr}#two button,#gmb button{touch-action:none}
-/* 收放键盘的蓝线：整条线，中间一个箭头 */
-#gmb{position:relative;border-top:0;padding:7px 8px 5px}#gmb:before,#gmb:after{content:"";position:absolute;top:0;height:4px;width:calc(50% - 35px);background:#1d6fd0}#gmb:before{left:0}#gmb:after{right:0}#kbar{position:absolute;left:50%;top:0;transform:translateX(-50%);width:120px;height:100%;color:#1d6fd0;display:flex;justify-content:center;align-items:flex-start}#kbar svg,.nokb #kbar svg{flex:none;stroke-width:4;stroke-linecap:butt;transform:none}.nokb #kbar svg{transform:translateY(18px) scaleY(-1)}.nokb #gmb:before,.nokb #gmb:after{top:40px}#kbar:active{opacity:.6}
-.hd:not(.nokb) #tot>:not(.hold){display:none}
-#tot .bk.hold{background:#ffb300;color:#2b1d00;font-weight:700;justify-content:center}.r .cell .pg.no.yl{display:flex!important;color:var(--ink)}
+/* 收放键盘：两个按钮中间一个小箭头 */
+#gmb{position:relative;padding:5px 8px}#kbar{position:absolute;left:50%;top:0;transform:translateX(-50%);width:110px;height:100%;display:grid;place-items:center;color:#fff}#kbar svg{box-sizing:content-box;width:22px;height:22px;padding:5px 21px;border-radius:16px;background:var(--deep);stroke-width:2.6;box-shadow:0 1px 3px #0004}.nokb #kbar svg{transform:rotate(180deg);box-shadow:0 -1px 3px #0004}#kbar:active{opacity:.6}
+.iss.inrow:not(.nokb) #tot>.md{display:none}
+#tot .tw{margin-right:auto;margin-left:8px;height:30px;padding:0 9px;border-radius:8px;background:#ffb300;color:#2b1d00;font-size:13px;font-weight:700;white-space:nowrap}.iss #tot .bk,.iss #tot .wt{background:#fff3cf}
+#ban.all{flex-wrap:nowrap;align-items:flex-start;max-height:44dvh;overflow-y:auto}#ban.all p{margin:0;font-size:16px}#ban.all>div{flex:1 1 0!important}
+.r .cell .pg.no.yl{display:flex!important;color:var(--ink)}
 .cho{height:74px;margin-top:10px;flex:none;border-radius:14px;padding:0 18px;display:flex;align-items:center;gap:14px;text-align:left;font-size:19px;font-weight:700;line-height:1.3}.cho svg{flex:none}.cho small{display:block;font-size:13px;font-weight:400}
 #ban.one{flex-wrap:nowrap;padding:5px 8px 5px 14px}#ban.one>div{flex:1 1 0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ban.one>button{flex:none!important;height:38px;padding:0 18px}#ban.one small{font-size:14px;margin-left:10px}
 /* 提示条：整条用实色，黄＝要看一下，红＝不对或有退货；没问题就没有这条 */
@@ -175,7 +177,7 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
   <button class="b" id="clear">清空</button>
   <button class="b go2" id="next">下一张</button>
 </header>
-<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v7</div>
+<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v8</div>
 <div id="ban"></div>
 <div class="r h"><div class="no">#</div><div class="ph0">照片</div><div class="p">数量</div><div></div><div class="p">单价</div><div>工钱 RM</div></div>
 <div id="rows"></div>
@@ -505,7 +507,7 @@ const commas = s => { const [a, ...b] = String(s).split('.'); return a.replace(/
 const at = (t, i, f) => cur.t === t && cur.i === i && cur.f === f;
 const cents = c => fmt(c).replace(/\.\d\d$/, x => `<i${x === '.00' ? ' class="z0"' : ''}>${x}</i>`); // 仙写小一点，.00 再淡一点
 const hint = s => `<span class="hint">${s}</span>`;
-/* 还没解决的问题：[格子, 要写什么]。照片那几行缺数量、单价、重量，或看不清的格子；v.skip 是说「先不管，直接总结」 */
+/* 还没解决的问题：[格子, 要写什么]。照片那几行缺数量、单价、重量，或看不清的格子 */
 const CELL = { q: '数量', p: '单价', g: '重量' };
 function miss(x = v) {
   const L = [], add = (i, f, s) => { if (!L.some(y => y.i === i && y.f === f)) L.push({ i, f, s }); };
@@ -514,7 +516,7 @@ function miss(x = v) {
   return L.sort((a, b) => a.i - b.i);
 }
 const asks = (x = v) => x.rows.filter(r => r.mk); // 写着退货的字，等人按「对了」
-const held = (x = v) => x.skip ? 0 : miss(x).length + asks(x).length; // 有问题就先不写总数
+const held = (x = v) => miss(x).length + asks(x).length; // 还有几个问题；总数照样写，旁边提醒还不准（用户定的）
 function draw(scroll) {
   o = compute(v);
   $('#cust').innerHTML = `<b>${v.cust ? esc(v.cust) : '填顾客名'}</b>`;
@@ -531,8 +533,7 @@ function draw(scroll) {
     return `<div class="r${on ? ' on' : ''}${r.neg ? ' neg' : ''}${l.two ? ' two' + (l.a ? ' ta' : '') + (l.z ? ' tz' : '') : lab[i + 1] && lab[i + 1].two ? ' ptw' : ''}"><button class="no" data-row="${i}" aria-label="第${l.t}行${r.neg ? '退货' : ''}选项">${r.neg ? '退' : l.two ? l.n + `<small>${l.t.slice(-1)}</small>` : l.t}</button>${wp ? thumb(r, i) : ''}${c('q')}<button class="u" data-u="${i}">${r.u}</button>${c('p')}<div class="cell t${o.lines[i] === null && !r.t ? ' miss' : ''}${r.t ? ' man' : ''}${at('row', i, 't') ? ' cur' : ''}" data-i="${i}" data-f="t"><span>${t}</span></div></div>`;
   }).join('');
 
-  const no = held(), V = v, O = o; document.body.classList.toggle('hd', !!no);
-  if (no) { v = Object.assign(clone(v), { rows: [nRow()], W: '', Wx: null, W0: '', sub: '', round: '', total: '' }); v.sets.forEach(s => { s.w = s.amt = ''; }); v.ups.forEach(u => { u.w = u.pure = ''; }); o = compute(v); } // 只是画面上先不写，资料没有动
+  const no = held(); document.body.classList.toggle('iss', !!no); document.body.classList.toggle('inrow', cur.t === 'row');
   const D = (t, i, f) => `data-c="${t}.${i}.${f}"`, K = (t, i, f) => at(t, i, f) ? ' cur' : '';
   // 可以手动改的两格金额（RM + 仙）
   const money = (raw, c, t, i, f, dash, cls = '') => {
@@ -557,7 +558,7 @@ function draw(scroll) {
   const w0 = v.gm && v.W0 && o.autoW !== null && C(v.W0) !== o.autoW ? `<span class="warn">单上写 ${esc(v.W0)}</span>` : '', ww = o.warn ? `<span class="warn">重量${o.warn}</span>` : '';
   const wx = v.W && v.Wx && v.Wx[1] === v.W ? `<em>${esc(v.Wx[0])} = </em>` : ''; // 单上写成几个数相加的；手改了重量就不写
   // 有退货：总重量 − 退 = 剩下，自己一行
-  const top = no ? `<div class="bk hold">⏳ 还没总结，还有 ${no} 个问题 ▸</div><div class="l" style="grid-column:1/5;justify-content:flex-end;padding-right:10px">Subtotal</div>` : o.back ? `<div class="bk"><span class="g${K('x', 0, 'W')}${!v.W && o.autoW !== null ? ' o' : ''}" ${D('x', 0, 'W')}><small>总重量</small>${wx}${o.gross !== null ? (v.W ? esc(v.W) : fmt(o.gross)) : hint('输入')}</span><span class="rb">− <small>退</small>${o.ret ? fmt(o.ret) : ''}</span>${o.retMiss ? '<span class="warn">退货缺重量</span>' : `<span>= <b>${o.W !== null ? fmt(o.W) + ' gm' : '?'}</b></span>`}${w0}${ww}</div><div class="l" style="grid-column:1/5;justify-content:flex-end;padding-right:10px">Subtotal</div>`
+  const top = o.back ? `<div class="bk"><span class="g${K('x', 0, 'W')}${!v.W && o.autoW !== null ? ' o' : ''}" ${D('x', 0, 'W')}><small>总重量</small>${wx}${o.gross !== null ? (v.W ? esc(v.W) : fmt(o.gross)) : hint('输入')}</span><span class="rb">− <small>退</small>${o.ret ? fmt(o.ret) : ''}</span>${o.retMiss ? '<span class="warn">退货缺重量</span>' : `<span>= <b>${o.W !== null ? fmt(o.W) + ' gm' : '?'}</b></span>`}${w0}${ww}</div><div class="l" style="grid-column:1/5;justify-content:flex-end;padding-right:10px">Subtotal</div>`
     : wx ? `<div class="bk"><span class="g${K('x', 0, 'W')}" ${D('x', 0, 'W')}><small>总重量</small>${wx}<b>${esc(v.W)} gm</b></span>${w0}${ww}</div><div class="l" style="grid-column:1/5;justify-content:flex-end;padding-right:10px">Subtotal</div>`
     : `<div class="wt${K('x', 0, 'W')}${!v.W && o.autoW !== null ? ' o' : ''}" ${D('x', 0, 'W')}>${W}${w0}${ww}</div><div class="l">Subtotal</div>`;
   $('#tot').innerHTML = `
@@ -565,8 +566,8 @@ ${top}<div class="rt o${v.sub ? ' man' : ''}${K('x', 0, 'sub')}" style="grid-col
 <div class="l hd">成色</div><div class="l hd">重量</div><div class="l hd">升足</div><div class="l hd">Rate</div><div class="l hd">RM</div><div class="l hd" style="border-right:0">仙</div>
 ${ups}${sets}
 <button class="add" data-add>＋ 加一行</button><div class="l">Rounding</div><div class="rt o${rm2}${K('x', 0, 'round')}" ${D('x', 0, 'round')}>${re ? (v.rs === '+' ? '+' : '−') + commas(v.round) : showT ? (o.round === 0n ? '0' : (neg ? '−' : '+') + rm(ab)) : ''}</div><div class="z o${rm2}" ${D('x', 0, 'round')}>${showT && !re ? sen(ab) : ''}</div>
-<div class="l T rt" style="grid-column:1/4">Total</div>${money(v.total, showT ? o.total : null, 'x', 0, 'total', true, ' T')}`;
-  v = V; o = O;
+<div class="l T rt" style="grid-column:1/4">${no ? `<button class="tw" data-iss>⚠ ${no} 个问题，还不准</button>` : ''}Total</div>${money(v.total, showT ? o.total : null, 'x', 0, 'total', true, ' T')}`;
+  const kid = [...$('#tot').children]; kid.slice(kid.findIndex(e => e.classList.contains('hd')), kid.findIndex(e => e.classList.contains('T'))).forEach(e => e.classList.add('md')); // 中间那几行：填有问题的格子时先收起来，让出位子
   if (scroll) { const e = $('#rows .on'); if (e) e.scrollIntoView({ block: 'nearest' }); const c = $('#tot .cur'); if (c) c.scrollIntoView({ block: 'nearest' }); }
   $('#gm').textContent = v.gm ? '✓ 全部算 gm' : '全部算 gm'; $('#gm').className = v.gm ? 'on' : ''; $('#gm').setAttribute('aria-pressed', !!v.gm);
   if (window.scanReady) banner();
@@ -656,15 +657,15 @@ $('#pad').innerHTML = `<div class="n">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<b
 
 /* 收起 / 打开键盘：收起后行高自动缩小，尽量一页看完整张单 */
 let kb = true;
-function setPad(on) { kb = on; document.body.classList.toggle('nokb', !on); $('#kbar').setAttribute('aria-label', on ? '收起键盘' : '打开键盘'); fit(); }
+function setPad(on) { if (on && !kb && held()) { v.min = true; setTimeout(banner); } /* 要填了，提示收成一行 */ kb = on; document.body.classList.toggle('nokb', !on); $('#kbar').setAttribute('aria-label', on ? '收起键盘' : '打开键盘'); fit(); }
 function fit() {
   if (kb) return;
   if (document.body.classList.contains('wp')) { $('#rows').style.setProperty('--rh', '52px'); $('#rows').style.setProperty('--rf', '18px'); return; } // 有照片的行不缩小，不然看不到
   let h = Math.min(40, Math.floor($('#rows').clientHeight / v.rows.length)); if (h < 23) h = 30; // 反正一页放不下，就不要挤
   $('#rows').style.setProperty('--rh', h + 'px'); $('#rows').style.setProperty('--rf', (h < 28 ? 16 : h < 34 ? 17 : 18) + 'px');
 }
-$('#kbar').innerHTML = '<svg width="72" height="26" viewBox="0 0 72 26"><path d="M0 2h14l22 20 22-20h14"/></svg>';
-[$('#gmb'), $('#two')].forEach(b => { // 蓝线（或照相机）那一条往下拉就收键盘，往上推就打开；按蓝色箭头也可以（用户定的）
+$('#kbar').innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg>';
+[$('#gmb'), $('#two')].forEach(b => { // 中间箭头（或照相机）那一条往下拉就收键盘，往上推就打开；按箭头也可以（用户定的）
   let y = null, done = false;
   b.onpointerdown = e => { y = e.clientY; done = false; };
   addEventListener('pointermove', e => { if (y === null || done) return; const d = e.clientY - y; if (Math.abs(d) < 18) return; done = true; if (d > 0 === kb) $('#kbar').onclick(); });
@@ -708,7 +709,6 @@ $('#pad').addEventListener('pointerdown', e => {
 ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => clearTimeout(hold)));
 
 function press(k) {
-  if (!mode && cur.t !== 'row' && held() && /^([\d.]|del|next)$/.test(k)) return toast('上面还有问题，对好了才会总结');
   if (/^[\d.]$/.test(k)) {
     const f = field(); if (!f) { openPop(cur.t, cur.i); return press(k); }
     let s = f[0][f[1]] || '';
@@ -808,7 +808,7 @@ $('#rows').addEventListener('click', e => {
 });
 $('#tot').addEventListener('click', e => {
   if (e.target.closest('[data-add]')) return addMenu();
-  if (held()) return menu(`还有 ${held()} 个问题没解决`, [['去解决', () => { close(); toIssue(); }], ['先不管，直接总结', () => { v.skip = true; touch(); close(); draw(); }, 1]]);
+  if (e.target.closest('[data-iss]')) return toIssue();
   const c = e.target.closest('[data-c]'); if (!c) return;
   unYel(c.dataset.c); setPad(true);
   const again = c.dataset.c === [cur.t, cur.i, cur.f].join('.');
@@ -924,7 +924,7 @@ function records(q = '') {
     const c = compute(r), pure = c.ups.reduce((s, u) => s + (u.pure || 0n), 0n);
     a['o' + r.id] = () => { keep(); start(clone(db.recs.find(z => z.id === r.id))); };
     a['d' + r.id] = () => menu(`删除 ${r.cust || '没写顾客'} ${r.no}？`, [['删除，不能恢复', () => { db.recs = db.recs.filter(z => z.id !== r.id); persist(); records(q); }, 1], ['取消', () => records(q)]]);
-    return `<div class="li" style="padding:0 6px 0 14px"><button class="x" style="text-align:left;min-height:56px" data-x="o${r.id}">${esc(r.cust || '没写顾客')} ${esc(r.no)}<small>${esc(r.date)}${pure ? '　纯金 ' + fmt(pure) : ''}</small></button><b>${held(r) ? '还没总结' : c.has && !c.need ? 'RM ' + rm(c.total) : ''}</b><button style="width:44px;height:44px;color:#5b6a64" data-x="d${r.id}" aria-label="删除">✕</button></div>`;
+    return `<div class="li" style="padding:0 6px 0 14px"><button class="x" style="text-align:left;min-height:56px" data-x="o${r.id}">${esc(r.cust || '没写顾客')} ${esc(r.no)}<small>${esc(r.date)}${pure ? '　纯金 ' + fmt(pure) : ''}</small></button><b>${held(r) ? '⚠ ' : ''}${c.has && !c.need ? 'RM ' + rm(c.total) : ''}</b><button style="width:44px;height:44px;color:#5b6a64" data-x="d${r.id}" aria-label="删除">✕</button></div>`;
   }).join('') || `<div class="empty">${db.recs.length ? '找不到' : '还没有记录。算好后按「下一张」，这张单就会存在这里。'}</div>`;
   if ($('#rq')) { $('#rl').innerHTML = rows; acts = a; return; }
   $('#layer').innerHTML = `<div class="full" style="bottom:0;z-index:6"><div class="bar"><span>记录</span><button data-x="back">返回</button></div><div style="padding:12px 14px 0"><input class="txt" id="rq" placeholder="找顾客" aria-label="找顾客" value="${esc(q)}"></div><div class="scroll sheet cl" id="rl" style="padding:0">${rows}</div></div>`;
@@ -943,7 +943,7 @@ function text() {
   return s.filter((x, i) => x || i > 0).join('\n');
 }
 $('#menu').onclick = () => {
-  const need = f => () => { if (held()) { close(); return toast('上面还有问题，还没总结'); } if (!o.has || o.need) { close(); return toast(o.need ? '还缺 Rate' : '还没有算好的数'); } f(); };
+  const need = f => () => { if (o.has && !o.need && held()) return menu(`还有 ${held()} 个问题，总数还不准`, [['先去解决', () => { close(); toIssue(); }], ['不管，照样继续', f, 1]]); if (!o.has || o.need) { close(); return toast(o.need ? '还缺 Rate' : '还没有算好的数'); } f(); };
   const S = window.SYNC, on = S && S.on();
   menu('菜单' + (on ? '　' + S.group() : '') + (N && N.ver ? '　版本 ' + N.ver() : ''), [
     ['记录', () => { close(); records(); }],
@@ -1095,7 +1095,7 @@ function applyWeigh(j, skip = []) { // skip：是单的那几张，不用留一�
   if (v.W) notes.push('总重量是自己填的，没有加进新的，请对一次');
   if (v.sub || v.total) notes.push(`${[v.sub && 'Subtotal', v.total && 'Total'].filter(Boolean).join('、')} 是自己填的，没有加进新的`);
   const s = v.sc || (v.sc = { yel: [], notes: [] });
-  s.yel.push(...yel); s.notes.push(...notes); delete v.skip;
+  s.yel.push(...yel); s.notes.push(...notes); delete v.min;
   delete v.wq; db.wait = false; if (N) N.waiting(false);
   cur = { t: 'row', i: at0, f: 'q' }; ci = 0; db.dirty = true;
   persist(); close(); setPad(false); draw(true); loadThumbs();
@@ -1289,11 +1289,11 @@ function banner() {
   const B = $('#ban');
   if (db.wait) {
     B.className = 'y'; B.innerHTML = `<div><b>⏳ 等 ${ai()} 的答案${v.wq ? `（${v.wq.length} 张照片）` : ''}</b><br>在 ${ai()} 按「复制」，回来按「贴上」</div><button data-s="paste">贴上</button><button data-s="again">再发一次</button><button data-s="x" class="xx" aria-label="关掉">✕</button>`;
-  } else if (miss().length + asks().length) { // 一次只写一个，解决了才写下一个，不会挡住要填的格子（用户定的）
+  } else if (miss().length + asks().length) { // 一开始全部写出来，按一下或按 ✕ 就收成一行；打开键盘也会收，不挡住要填的格子（用户定的）
     const ms = miss(), r = asks()[0], n = ms.length + asks().length, left = n > 1 ? `<small>还有 ${n - 1} 个</small>` : '';
-    if (v.skip) { B.className = 'y one'; B.innerHTML = `<div>还有 ${n} 个问题先不管</div><button data-s="look">再看</button>`; }
-    else if (ms.length) { B.className = 'y one'; B.innerHTML = `<div data-s="go"><b>${lineNo(ms[0].i)}${ms[0].s}</b>${left}</div><button data-s="go">去填</button>`; }
-    else { B.className = 'x one'; B.innerHTML = `<div data-s="go"><b>${lineNo(v.rows.indexOf(r))}写「${esc(r.mk)}」，${r.neg ? '当退货减' : '还没有减'}</b>${left}</div><button data-s="ok">对了</button>`; }
+    if (!v.min) { B.className = asks().length ? 'x all' : 'y all'; B.innerHTML = `<div data-s="min"><b>有 ${n} 个问题</b>${[...ms.map(x => [x.i, `<p>${lineNo(x.i)}${x.s}</p>`]), ...asks().map(r => [v.rows.indexOf(r), `<p>${lineNo(v.rows.indexOf(r))}写「${esc(r.mk)}」，${r.neg ? '当退货减' : '还没有减'}</p>`])].sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</div><button data-s="min" class="xx" aria-label="收成一行">✕</button>`; }
+    else if (ms.length) { B.className = 'y one'; B.innerHTML = `<div data-s="max"><b>${lineNo(ms[0].i)}${ms[0].s}</b>${left}</div><button data-s="go">去填</button>`; }
+    else { B.className = 'x one'; B.innerHTML = `<div data-s="max"><b>${lineNo(v.rows.indexOf(r))}写「${esc(r.mk)}」，${r.neg ? '当退货减' : '还没有减'}</b>${left}</div><button data-s="ok">对了</button>`; }
   } else if (v.sc) {
     const it = items(), tot = it.find(x => x[0] === 'tot'), L = [];
     const bad = it.filter(([k, , c]) => v.chk[k] && C(v.chk[k]) !== c && k !== 'tot' && !(k === 'sub' && !o.hasGold && C(v.chk.sub) === o.total));
@@ -1333,7 +1333,8 @@ $('#ban').addEventListener('click', e => {
   if (s === 'x') { if (db.wait) { db.wait = false; delete v.wq; if (N) N.waiting(false); } else v.sc = null; touch(); draw(); }
   if (s === 'ok') { delete asks()[0].mk; touch(); draw(); }
   if (s === 'go') toIssue();
-  if (s === 'look') { delete v.skip; touch(); draw(); }
+  if (s === 'min') { v.min = true; touch(); draw(); }
+  if (s === 'max') { delete v.min; if (kb) setPad(false); touch(); draw(); }
   if (s === 'all') { setPad(false); draw(); }
   if (s === 'chk') { const all = v.sc.notes; if (all.length > 3) return menu('要看的地方', all.map(n => [n, close])); if (items().length) { setPad(true); mode = 'check'; ci = 0; drawLayer(); } }
 });
