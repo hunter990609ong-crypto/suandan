@@ -183,7 +183,7 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
   <button class="b" id="clear">清空</button>
   <button class="b go2" id="next">下一张</button>
 </header>
-<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v13</div>
+<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v14</div>
 <div id="ban"></div>
 <div class="r h"><div class="no">#</div><div class="ph0">照片</div><div class="p">数量</div><div></div><div class="p">单价</div><div>工钱 RM</div></div>
 <div id="rows"></div>
@@ -1080,10 +1080,11 @@ ${PH}，照这个格式：
 • 看不清：写最像的，unsure 加 "3p"（第 3 张的单价）或 "3w"（重量）；完全看不到才写 ""
 如果照片是 JM 的表格单，照另一张小字的说明来读。`;
 }
-/* 有称重照片的行：工钱小到大（gm）→ 尺、K → /pcs → 退货；没有照片的行留在原位（用户定的）。有动到就回 true */
+/* 有称重照片的行：有问题的最上面 → 工钱小到大（gm）→ 尺、K → /pcs → 退货；没有照片的行留在原位（用户定的）。有动到就回 true */
 function sortPh() {
   const at = v.rows.map((r, i) => r.ph ? i : -1).filter(i => i >= 0), grp = r => r.neg ? 3 : r.u === 'gm' ? 0 : r.u === 'pcs' ? 2 : 1, pr = r => num(r.p) === '' ? 1e12 : +num(r.p);
-  const to = at.slice().sort((a, b) => grp(v.rows[a]) - grp(v.rows[b]) || pr(v.rows[a]) - pr(v.rows[b]) || a - b);
+  const bad = new Set([...miss().map(x => x.i), ...asks().map(r => v.rows.indexOf(r))]), ok = i => bad.has(i) ? 0 : 1;
+  const to = at.slice().sort((a, b) => ok(a) - ok(b) || grp(v.rows[a]) - grp(v.rows[b]) || pr(v.rows[a]) - pr(v.rows[b]) || a - b);
   if (to.every((x, k) => x === at[k])) return false;
   const rows = v.rows.slice(), mv = {}; to.forEach((x, k) => { rows[at[k]] = v.rows[x]; mv[x] = at[k]; }); v.rows = rows;
   const m = i => i in mv ? mv[i] : i;
@@ -1395,7 +1396,7 @@ $('#ban').addEventListener('click', e => {
   if (s === 'paste') paste();
   if (s === 'again') { if (v.wq) N.sendW(v.wq, ai()); else if (v.photo) N && N.send(v.photo, prompt(), ai()); else scanMenu(); }
   if (s === 'x') { if (db.wait) { db.wait = false; delete v.wq; if (N) N.waiting(false); } else v.sc = null; touch(); draw(); }
-  if (s === 'ok') { delete asks()[0].mk; touch(); draw(); }
+  if (s === 'ok') { delete asks()[0].mk; if (!kb) sortPh(); touch(); draw(); }
   if (s === 'go') toIssue();
   if (s === 'min') { v.min = true; touch(); draw(); }
   if (s === 'max') { delete v.min; if (kb) setPad(false); touch(); draw(); }
