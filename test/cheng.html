@@ -171,7 +171,7 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
 /* 提示条：整条用实色，黄＝要看一下，红＝不对或有退货；没问题就没有这条 */
 #ban{font-size:16px;padding:10px 8px 10px 14px;line-height:1.45;border-bottom:3px solid #0003}#ban.y{background:#ffb300;color:#2b1d00}#ban.x{background:#c4001a;color:#fff}#ban b,#ban b.q{color:inherit;font-size:18px}#ban>button{color:#17231f;height:44px;font-size:16px}#ban>.xx{color:inherit;font-size:20px;width:40px}#ban .ask b{color:#0f6a4f}#ban .ask{order:-1}#ban>div:not(.ask){flex:1 0 calc(100% - 56px)}#ban>.xx{order:1}#ban>button:not(.xx){order:2;flex:1}
 .yl span,.r .cell .pg.yl{background:#ffd23d!important;border-color:#e06c00!important}#tot .yl{background:#ffd23d;box-shadow:inset 0 0 0 3px #e06c00}
-.ph0{display:none!important}.wp .ph0{display:flex!important;justify-content:center}
+.r.h{position:relative}#pht{display:none;position:absolute;left:40px;top:0;height:100%;padding:0 10px;font-size:13px;font-weight:600;color:var(--go);background:#fff;border:1.5px solid var(--go);border-radius:8px;white-space:nowrap}.hp #pht{display:block}.hp .ph0{visibility:hidden}.ph0{display:none!important}.wp .ph0{display:flex!important;justify-content:center}
 .wp .r{grid-template-columns:36px 46px 1.2fr 32px 54px .95fr}.wp #rows .r{height:52px}.wp #rows .cell.yl span{min-height:32px}
 .r .th{width:40px;height:44px;margin:auto;border-radius:6px;border:1px solid #a9b8b1;background:#dfe6e3 center/cover no-repeat;touch-action:pan-y;-webkit-touch-callout:none}
 #wz{position:fixed;inset:0;z-index:8;background:rgba(12,28,23,.72);display:grid;place-items:center;padding:14px;pointer-events:none}#wz img{max-width:100%;max-height:calc(100dvh - 28px);border-radius:14px;border:3px solid #fff;background:#fff}#wz img:not([src]){display:none}#wz b{color:#fff;font-size:18px}
@@ -184,9 +184,9 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
   <button class="b" id="clear">清空</button>
   <button class="b go2" id="next">下一张</button>
 </header>
-<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v15</div>
+<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v16</div>
 <div id="ban"></div>
-<div class="r h"><div class="no">#</div><div class="ph0">照片</div><div class="p">数量</div><div></div><div class="p">单价</div><div>工钱 RM</div></div>
+<div class="r h"><div class="no">#</div><button id="pht"></button><div class="ph0">照片</div><div class="p">数量</div><div></div><div class="p">单价</div><div>工钱 RM</div></div>
 <div id="rows"></div>
 <div id="gmb"><button id="gm"></button><button id="kbar"></button><button id="scan" aria-label="拍照或选照片"><svg width="38" height="38" viewBox="0 0 24 24"><path fill="none" stroke="#111" stroke-width="1.8" d="M3 7V4.5A1.5 1.5 0 014.5 3H7M17 3h2.5A1.5 1.5 0 0121 4.5V7M21 17v2.5a1.5 1.5 0 01-1.5 1.5H17M7 21H4.5A1.5 1.5 0 013 19.500V17"/><path fill="#111" stroke="#111" stroke-width="1.8" d="M6.500 9.500h2.300l1-1.500h4.400l1 1.500h2.300v7h-11z"/><circle fill="#f1f3f2" stroke="none" cx="12" cy="12.800" r="2.200"/></svg></button><button id="bkb">＋ 退货</button></div>
 <div id="tot"></div>
@@ -525,11 +525,14 @@ function miss(x = v) {
 }
 const asks = (x = v) => x.rows.filter(r => r.mk); // 写着退货的字，等人按「对了」
 const held = (x = v) => miss(x).length + asks(x).length; // 还有几个问题；总数照样写，中间划一条线就是还不准（用户定的）
+const showPh = () => v.rows.some(r => r.ph) && !!(v.pics || held() || (kb && document.body.classList.contains('wp')));
 function draw(scroll) {
   o = compute(v);
   $('#cust').innerHTML = `<b>${v.cust ? esc(v.cust) : '填顾客名'}</b>`;
   $('#meta').innerHTML = v.rate ? `<em>× ${three(v.rate)}%</em>` : '';
-  const lab = rowLabs(v.rows), wp = v.rows.some(r => r.ph); // 有称重照片的单，多一格小照片（weigh.js）
+  // 有称重照片的单，多一格小照片（weigh.js）；全部对好、收了键盘就收起照片，行变密，一眼看完整张（用户定的）
+  const lab = rowLabs(v.rows), has = v.rows.some(r => r.ph), wp = showPh();
+  document.body.classList.toggle('hp', has && !held()); $('#pht').textContent = wp ? '收照片' : '看照片';
   document.body.classList.toggle('wp', wp); if (wp) loadThumbs();
   $('#rows').innerHTML = v.rows.map((r, i) => {
     const l = lab[i];
@@ -667,12 +670,12 @@ $('#pad').innerHTML = `<div class="n">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<b
 
 /* 收起 / 打开键盘：收起后行高自动缩小，尽量一页看完整张单 */
 let kb = true;
-function setPad(on) { if (on && !kb && held()) { v.min = true; setTimeout(banner); } /* 要填了，提示收成一行 */ kb = on; document.body.classList.toggle('nokb', !on); $('#kbar').setAttribute('aria-label', on ? '收起键盘' : '打开键盘'); fit(); }
+function setPad(on) { if (on && !kb && held()) { v.min = true; setTimeout(banner); } /* 要填了，提示收成一行 */ kb = on; document.body.classList.toggle('nokb', !on); $('#kbar').setAttribute('aria-label', on ? '收起键盘' : '打开键盘'); if (window.scanReady && showPh() !== document.body.classList.contains('wp')) draw(); else fit(); }
 function fit() {
   if (kb) return;
   if (document.body.classList.contains('wp')) { $('#rows').style.setProperty('--rh', '52px'); $('#rows').style.setProperty('--rf', '18px'); return; } // 有照片的行不缩小，不然看不到
-  let h = Math.min(40, Math.floor($('#rows').clientHeight / v.rows.length)); if (h < 23) h = 30; // 反正一页放不下，就不要挤
-  $('#rows').style.setProperty('--rh', h + 'px'); $('#rows').style.setProperty('--rf', (h < 28 ? 16 : h < 34 ? 17 : 18) + 'px');
+  let h = Math.min(40, Math.floor(($('#rows').clientHeight - 26) / v.rows.length)); if (h < 20) h = 30; // 反正一页放不下，就不要挤
+  $('#rows').style.setProperty('--rh', h + 'px'); $('#rows').style.setProperty('--rf', (h < 23 ? 15 : h < 28 ? 16 : h < 34 ? 17 : 18) + 'px');
 }
 $('#kbar').innerHTML = '<svg width="190" height="30" viewBox="0 0 190 30"><defs><linearGradient id="hg" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="30"><stop offset="0" stop-color="#555c59"/><stop offset=".55" stop-color="#8b918f"/><stop offset="1" stop-color="#e6e8e7"/></linearGradient><linearGradient id="hs" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="27"><stop offset="0" stop-color="#e4e7e6"/><stop offset="1" stop-color="#a3a9a7"/></linearGradient></defs><path fill="url(#hg)" stroke="none" d="M0 26C43 26 55 3 95 3S147 26 190 26V30H0Z"/><path fill="none" stroke="url(#hs)" stroke-width="2.4" d="M-900 26H0C43 26 55 3 95 3S147 26 190 26H1090"/><path class="ch" fill="none" stroke="#fff" stroke-width="2.8" d="M88 18l7-6.5 7 6.5"/></svg>';
 /* 从「全部算 gm」到键盘整块都可以拉：往下滑收键盘，往上滑打开，跟着手指走；按中间鼓起来的箭头也可以（用户定的） */
@@ -708,6 +711,7 @@ $('#kbar').innerHTML = '<svg width="190" height="30" viewBox="0 0 190 30"><defs>
     setTimeout(() => { P.style.transition = P.style.marginBottom = ''; if (open !== kb) $('#kbar').onclick(); else setPad(kb); }, 170);
   }));
 })();
+$('#pht').onclick = () => { if (document.body.classList.contains('wp')) { delete v.pics; document.body.classList.remove('wp'); } else v.pics = true; touch(); draw(); }; // 对好了还是可以按「看照片」
 $('#kbar').onclick = () => { if (kb) { const L = v.rows.length - 1, r = v.rows[L]; if (L && !r.q && !r.p && !r.t && !r.ph) { v.rows.pop(); if (cur.t === 'row' && cur.i === L) cur.i--; touch(); draw(); } if (sortPh()) { touch(); draw(); } } setPad(!kb); if (kb) draw(true); }; // 收键盘时才排，打字时行不会跑掉
 const base = () => $('#pad').offsetHeight;
 const showKb = el => { el.focus(); if (N && N.kb) setTimeout(() => N.kb(), 80); }; // 叫手机打开自己的键盘
