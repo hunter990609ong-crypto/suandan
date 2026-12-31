@@ -149,26 +149,55 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
 #rows .r.neg>.no,.nokb #rows .r.neg>.no{background:#b00017;color:#fff}#rows .r.neg .u{color:#fff}#rows .r.neg .t .z0{opacity:.85}
 /* 工钱全部靠右对齐；挤两个的用紫色字。手改的照旧蓝色，退货照旧白色 */
 #rows .t{padding-right:4px}#rows .t span{min-width:0}.r.h>:last-child{padding-right:8px}.r .cell .pg+span{min-width:40px}.r .cell .pg{padding:0 2px}#rows .r.two:not(.neg)>.t{color:#7421c4}#rows .r.two>.no{padding:0}
-/* 转去工钱的 logo：按一下就转，按住可以拖 */#zgq{position:fixed;z-index:3;width:46px;height:46px;filter:drop-shadow(0 2px 3px #0007);touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer}#zgq[hidden]{display:none}#zgq.mv{scale:1.15}#zgq>*{display:block;pointer-events:none}@media print{#zgq{display:none!important}}#zgq img{width:46px;height:46px;border-radius:50%;border:2px solid #fff}</style></head><body>
+/* 转去工钱的 logo：固定在左上角，按一下就转 */#zgq{flex:none;width:46px;height:46px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer}#zgq>*{display:block;pointer-events:none}@media print{#zgq{display:none!important}}#zgq img{width:46px;height:46px;border-radius:50%;border:2px solid #fff}
+/* 称重照片（weigh.js） */
+.fi{position:relative;overflow:hidden;display:grid;place-items:center}.fi:active{opacity:.7}.fi input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:60px;cursor:pointer}.fi input::file-selector-button{width:100%;height:100%;cursor:pointer}
+#two,#gmb{touch-action:none}#two{grid-template-columns:1fr}#two button,#gmb button{touch-action:none}
+/* 收放键盘：中间圆圆鼓起来的银边，里面白箭头（照用户给的图） */
+#gmb{position:relative;z-index:2;border-top:0;padding:10px 14px 6px;background:linear-gradient(#e6e8e7,#f1f3f2 14px)}
+#kbar{position:absolute;left:50%;top:-26px;transform:translateX(-50%);width:150px;height:31px;color:#fff}#kbar svg,.nokb #kbar svg{position:absolute;left:-20px;top:0;transform:none;overflow:visible;pointer-events:none;filter:drop-shadow(0 -1.5px 2px #0003)}#kbar .ch{transform-box:fill-box;transform-origin:center;transform:scaleY(-1);transition:transform .15s}.nokb #kbar .ch{transform:none}#kbar:active .ch{opacity:.5}
+/* 相机：黑色，在两个按钮中间；下面黄色那条拿掉了（用户定的） */
+#scan{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);width:84px;height:40px;display:grid;place-items:center;color:#111}#scan:active{opacity:.5}
+#two,.nokb #two{display:block;height:0;padding:0}.nokb #two{height:calc(8px + env(safe-area-inset-bottom)*.6)}
+#rows{padding-bottom:26px}
+#tot,#tot>*{touch-action:none}#tot.scr,#tot.scr>*{touch-action:pan-y}
+.iss.inrow:not(.nokb) #tot>.md{display:none}
+.iss #tot [data-c="x.0.sub"],.iss #tot .rt[data-c="x.0.total"],.iss #tot .uw:has(i),.iss #tot .pu:has(i){text-decoration:line-through}#tot s,.iss #tot [data-c]{text-decoration-thickness:1.5px}
+#ban.all{flex-wrap:nowrap;align-items:flex-start;max-height:44dvh;overflow-y:auto}#ban.all{position:relative}#ban.all>.xx{position:absolute;right:4px;top:4px}#ban.all p{margin:0;font-size:16px;display:flex;align-items:center;gap:8px;min-height:50px;border-top:1px solid #fff4}#ban.all b{display:block;padding-bottom:8px}#ban.all p span{flex:1;min-width:0}#ban.all p button{color:#17231f;font-size:16px;height:40px;padding:0 13px}#ban button.okb,#ban.all p button.okb{background:#0b8f4d;color:#fff;border:2px solid #fff;font-size:17px;font-weight:700;padding:0 14px}
+#ban.all>div{flex:1 1 0!important}
+.r .cell .pg.no.yl{display:flex!important;color:var(--ink)}
+.cho{height:74px;margin-top:10px;flex:none;border-radius:14px;padding:0 18px;display:flex;align-items:center;gap:14px;text-align:left;font-size:19px;font-weight:700;line-height:1.3}.cho svg{flex:none}.cho small{display:block;font-size:13px;font-weight:400}
+#ban.one{flex-wrap:nowrap;padding:5px 8px 5px 14px}#ban.one>div{flex:1 1 0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ban.one>button{flex:none!important;height:38px;padding:0 18px}#ban.one small{font-size:14px;margin-left:10px}
+/* 提示条：整条用实色，黄＝要看一下，红＝不对或有退货；没问题就没有这条 */
+#ban{font-size:16px;padding:10px 8px 10px 14px;line-height:1.45;border-bottom:3px solid #0003}#ban.y{background:#ffb300;color:#2b1d00}#ban.x{background:#c4001a;color:#fff}#ban b,#ban b.q{color:inherit;font-size:18px}#ban>button{color:#17231f;height:44px;font-size:16px}#ban>.xx{color:inherit;font-size:20px;width:40px}#ban .ask b{color:#0f6a4f}#ban .ask{order:-1}#ban>div:not(.ask){flex:1 0 calc(100% - 56px)}#ban>.xx{order:1}#ban>button:not(.xx){order:2;flex:1}
+.yl span,.r .cell .pg.yl{background:#ffd23d!important;border-color:#e06c00!important}#tot .yl{background:#ffd23d;box-shadow:inset 0 0 0 3px #e06c00}
+#tot .T.l{position:relative}#tot .ksl{position:absolute;left:6px;top:3px;bottom:3px;width:min(122px,64%);display:flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;background:#ffc21a;color:#143a31;font-size:19px;font-weight:700;white-space:nowrap;box-shadow:0 2px 5px #0005}.ksl svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.slp{background:#dfe5e2}.sv{flex:1;min-height:0;overflow:auto;position:relative}.sv canvas{position:absolute;inset:10px;margin:auto;max-width:calc(100% - 20px);max-height:calc(100% - 20px);box-shadow:0 2px 8px #0004}.sv.big canvas{position:static;display:block;margin:0;width:240%;max-width:none;max-height:none;height:auto}#svh{text-align:center;margin:0;padding:2px 0 6px}.sby{margin:0 14px 4px;height:36px;background:none;border:0;color:#4c5c56;font-size:15px;text-align:left;padding:0}.sbr{display:flex;justify-content:space-between}.nmr{display:block;margin-bottom:10px}.nmr small{display:block;font-size:14px;color:#4c5c56;margin-bottom:3px}.nmr .txt{margin:0;height:46px;font-size:17px}.sby b{color:#1f4fc4;font-style:italic;font-size:17px}.sby u{margin-left:12px;color:#14785a;font-weight:600}.non .sb .btn{opacity:.45}.non #sno{border:2px solid #c8321f}.non #scp b{color:#a3150f}.sn{display:flex;align-items:center;gap:10px;padding:0 14px 10px;font-weight:600}.sn .txt{width:112px;flex:none;margin:0;height:46px;font-size:19px;text-align:center;background:#fff}#scp{min-width:0;flex:1;line-height:1.3}#scp small{display:block;font-size:12px;font-weight:400;color:#4c5c56}#scp b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sb{display:grid;gap:10px;padding:0 14px calc(14px + env(safe-area-inset-bottom))}.sb .btn{height:52px;font-size:18px;font-weight:700}.sb .btn:not(.ok){background:#fff}.ph0{display:none!important}.wp .ph0{display:flex!important;justify-content:center}
+.wp .r{grid-template-columns:36px 46px 1.2fr 32px 54px .95fr}.wp #rows .r{height:52px}.wp #rows .cell.yl span{min-height:32px}
+.r .th{width:40px;height:44px;margin:auto;border-radius:6px;border:1px solid #a9b8b1;background:#dfe6e3 center/cover no-repeat;touch-action:pan-y;-webkit-touch-callout:none}
+#wz{position:fixed;inset:0;z-index:8;background:rgba(12,28,23,.72);display:grid;place-items:center;padding:14px;pointer-events:none}#wz img{max-width:100%;max-height:calc(100dvh - 28px);border-radius:14px;border:3px solid #fff;background:#fff}#wz img:not([src]){display:none}#wz b{color:#fff;font-size:18px}
+#rows .r.fl{position:relative}#rows .r.fl:after{content:"";position:absolute;inset:0;border:4px solid #f08a00;border-radius:8px;background:rgba(240,138,0,.16);pointer-events:none;height:auto;opacity:0;animation:fl .5s ease-in-out 3}
+@keyframes fl{0%,100%{opacity:0}35%,70%{opacity:1}}</style></head><body>
 <header>
+  <a id="zgq" draggable="false" aria-label="转去工钱"><img src="gq.png" alt=""></a>
   <button class="b m" id="menu" aria-label="菜单"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <button class="nm" id="nm"><span id="cust"></span><span id="meta"></span></button>
   <button class="b" id="clear">清空</button>
   <button class="b go2" id="next">下一张</button>
 </header>
 <div id="ban"></div>
-<div class="r h"><div class="no">#</div><div class="p">数量</div><div></div><div class="p">单价</div><div>工钱 RM</div></div>
+<div class="r h"><div class="no">#</div><div class="ph0">照片</div><div class="p">数量</div><div></div><div class="p">单价</div><div>工钱 RM</div></div>
 <div id="rows"></div>
-<div id="gmb"><button id="gm"></button><button id="bkb">＋ 退货</button></div>
+<div id="gmb"><button id="gm"></button><button id="kbar"></button><button id="scan" aria-label="拍照或选照片"><svg width="38" height="38" viewBox="0 0 24 24"><path fill="none" stroke="#111" stroke-width="1.8" d="M3 7V4.5A1.5 1.5 0 014.5 3H7M17 3h2.5A1.5 1.5 0 0121 4.5V7M21 17v2.5a1.5 1.5 0 01-1.5 1.5H17M7 21H4.5A1.5 1.5 0 013 19.500V17"/><path fill="#111" stroke="#111" stroke-width="1.8" d="M6.500 9.500h2.300l1-1.500h4.400l1 1.500h2.300v7h-11z"/><circle fill="#f1f3f2" stroke="none" cx="12" cy="12.800" r="2.200"/></svg></button><button id="bkb">＋ 退货</button></div>
 <div id="tot"></div>
-<a id="zgq" draggable="false" aria-label="转去工钱"><img src="gq.png" alt=""></a>
 <div id="layer"></div>
-<div id="two"><button id="scan"><svg width="19" height="19" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>扫描单</button><button id="kbar"></button></div>
+<div id="two"></div>
 <div id="pad"></div>
 <div id="toast" role="status"></div>
 <script src="web.js"></script>
 <script src="calc.js"></script>
 <script src="app.js"></script>
+<script src="weigh.js"></script>
+<script src="slip.js"></script>
 <script src="scan.js"></script>
 <script type="module" src="sync.js"></script>
 </body></html>
