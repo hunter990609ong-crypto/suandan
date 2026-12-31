@@ -162,7 +162,7 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
 #rows{padding-bottom:26px}
 #tot,#tot>*{touch-action:none}#tot.scr,#tot.scr>*{touch-action:pan-y}
 .iss.inrow:not(.nokb) #tot>.md{display:none}
-.iss #tot [data-c="x.0.sub"]:not(:empty):before,.iss #tot .rt[data-c="x.0.total"]:not(:empty):before,.iss #tot .uw.o:has(i):before,.iss #tot .pu:has(i):before{content:"～"}.iss #tot .uw:before,.iss #tot .pu:before{font-size:12px}.iss #tot .uw{font-size:13px;letter-spacing:-.4px}
+.iss #tot [data-c="x.0.sub"],.iss #tot .rt[data-c="x.0.total"],.iss #tot .uw:has(i),.iss #tot .pu:has(i){text-decoration:line-through}#tot s,.iss #tot [data-c]{text-decoration-thickness:1.5px}
 #ban.all{flex-wrap:nowrap;align-items:flex-start;max-height:44dvh;overflow-y:auto}#ban.all p{margin:0;font-size:16px}#ban.all>div{flex:1 1 0!important}
 .r .cell .pg.no.yl{display:flex!important;color:var(--ink)}
 .cho{height:74px;margin-top:10px;flex:none;border-radius:14px;padding:0 18px;display:flex;align-items:center;gap:14px;text-align:left;font-size:19px;font-weight:700;line-height:1.3}.cho svg{flex:none}.cho small{display:block;font-size:13px;font-weight:400}
@@ -183,11 +183,11 @@ button,.cell,#tot>*{touch-action:manipulation}body,button{-webkit-touch-callout:
   <button class="b" id="clear">清空</button>
   <button class="b go2" id="next">下一张</button>
 </header>
-<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v11</div>
+<div style="flex:none;background:#5a2fb3;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:3px">测试页，跟真的算单分开 v12</div>
 <div id="ban"></div>
 <div class="r h"><div class="no">#</div><div class="ph0">照片</div><div class="p">数量</div><div></div><div class="p">单价</div><div>工钱 RM</div></div>
 <div id="rows"></div>
-<div id="gmb"><button id="gm"></button><button id="kbar"></button><button id="scan" aria-label="拍照或选照片"><svg width="32" height="32" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button id="bkb">＋ 退货</button></div>
+<div id="gmb"><button id="gm"></button><button id="kbar"></button><button id="scan" aria-label="拍照或选照片"><svg width="38" height="38" viewBox="0 0 24 24"><path fill="none" stroke="#111" stroke-width="1.8" d="M3 7V4.5A1.5 1.5 0 014.5 3H7M17 3h2.5A1.5 1.5 0 0121 4.5V7M21 17v2.5a1.5 1.5 0 01-1.5 1.5H17M7 21H4.5A1.5 1.5 0 013 19.500V17"/><path fill="#111" stroke="#111" stroke-width="1.8" d="M6.500 9.500h2.300l1-1.500h4.400l1 1.500h2.300v7h-11z"/><circle fill="#f1f3f2" stroke="none" cx="12" cy="12.800" r="2.200"/></svg></button><button id="bkb">＋ 退货</button></div>
 <div id="tot"></div>
 <div id="layer"></div>
 <div id="two"></div>
@@ -522,7 +522,7 @@ function miss(x = v) {
   return L.sort((a, b) => a.i - b.i);
 }
 const asks = (x = v) => x.rows.filter(r => r.mk); // 写着退货的字，等人按「对了」
-const held = (x = v) => miss(x).length + asks(x).length; // 还有几个问题；总数照样写，前面加 ～ 就是还不准（用户定的）
+const held = (x = v) => miss(x).length + asks(x).length; // 还有几个问题；总数照样写，中间划一条线就是还不准（用户定的）
 function draw(scroll) {
   o = compute(v);
   $('#cust').innerHTML = `<b>${v.cust ? esc(v.cust) : '填顾客名'}</b>`;
@@ -547,8 +547,8 @@ function draw(scroll) {
     return `<div class="rt o${m}${K(t, i, f)}${cls}" ${D(t, i, f)}>${ed ? commas(raw) : c === null ? '' : rm(c)}</div><div class="z o${m}${cls}" ${D(t, i, f)}>${ed || c === null ? '' : dash && c % 100n === 0n ? '–' : sen(c)}</div>`;
   };
   const kk = (x, t, i) => `<div class="${x.k ? 'man' : ''}${K(t, i, 'k')}" ${D(t, i, 'k')}>${esc(x.k || '916')}</div>`;
-  const ap = no ? '～' : '';
-  const W = v.W ? ap + esc(v.W) + ' gm' : o.autoW !== null ? ap + fmt(o.autoW) + ' gm' : hint('输入总重量');
+  const S = x => no ? `<s>${x}</s>` : x; // 还有问题：数字划一条线
+  const W = v.W ? S(esc(v.W) + ' gm') : o.autoW !== null ? S(fmt(o.autoW) + ' gm') : hint('输入总重量');
   const showT = o.has && !o.need;
   const gm = s => s ? `<span${s.length > 7 ? ' class="lo"' : ''}>${s}<i>gm</i></span>` : ''; // 重量后面的小 gm
   const ups = v.ups.map((x, i) => {
@@ -565,8 +565,8 @@ function draw(scroll) {
   const w0 = v.gm && v.W0 && o.autoW !== null && C(v.W0) !== o.autoW ? `<span class="warn">单上写 ${esc(v.W0)}</span>` : '', ww = o.warn ? `<span class="warn">重量${o.warn}</span>` : '';
   const wx = v.W && v.Wx && v.Wx[1] === v.W ? `<em>${esc(v.Wx[0])} = </em>` : ''; // 单上写成几个数相加的；手改了重量就不写
   // 有退货：总重量 − 退 = 剩下，自己一行
-  const top = o.back ? `<div class="bk"><span class="g${K('x', 0, 'W')}${!v.W && o.autoW !== null ? ' o' : ''}" ${D('x', 0, 'W')}><small>总重量</small>${wx}${o.gross !== null ? ap + (v.W ? esc(v.W) : fmt(o.gross)) : hint('输入')}</span><span class="rb">− <small>退</small>${o.ret ? fmt(o.ret) : ''}</span>${o.retMiss ? '<span class="warn">退货缺重量</span>' : `<span>= <b>${o.W !== null ? ap + fmt(o.W) + ' gm' : '?'}</b></span>`}${w0}${ww}</div><div class="l" style="grid-column:1/5;justify-content:flex-end;padding-right:10px">Subtotal</div>`
-    : wx ? `<div class="bk"><span class="g${K('x', 0, 'W')}" ${D('x', 0, 'W')}><small>总重量</small>${wx}<b>${ap}${esc(v.W)} gm</b></span>${w0}${ww}</div><div class="l" style="grid-column:1/5;justify-content:flex-end;padding-right:10px">Subtotal</div>`
+  const top = o.back ? `<div class="bk"><span class="g${K('x', 0, 'W')}${!v.W && o.autoW !== null ? ' o' : ''}" ${D('x', 0, 'W')}><small>总重量</small>${wx}${o.gross !== null ? S(v.W ? esc(v.W) : fmt(o.gross)) : hint('输入')}</span><span class="rb">− <small>退</small>${o.ret ? fmt(o.ret) : ''}</span>${o.retMiss ? '<span class="warn">退货缺重量</span>' : `<span>= <b>${o.W !== null ? S(fmt(o.W) + ' gm') : '?'}</b></span>`}${w0}${ww}</div><div class="l" style="grid-column:1/5;justify-content:flex-end;padding-right:10px">Subtotal</div>`
+    : wx ? `<div class="bk"><span class="g${K('x', 0, 'W')}" ${D('x', 0, 'W')}><small>总重量</small>${wx}<b>${S(esc(v.W) + ' gm')}</b></span>${w0}${ww}</div><div class="l" style="grid-column:1/5;justify-content:flex-end;padding-right:10px">Subtotal</div>`
     : `<div class="wt${K('x', 0, 'W')}${!v.W && o.autoW !== null ? ' o' : ''}" ${D('x', 0, 'W')}>${W}${w0}${ww}</div><div class="l">Subtotal</div>`;
   $('#tot').innerHTML = `
 ${top}<div class="rt o${v.sub ? ' man' : ''}${K('x', 0, 'sub')}" style="grid-column:5/7;padding-right:12px;border-right:0" ${D('x', 0, 'sub')}>${v.sub && at('x', 0, 'sub') ? commas(v.sub) : o.any ? fmt(o.sub) : ''}</div>
@@ -957,7 +957,7 @@ function records(q = '') {
     const c = compute(r), pure = c.ups.reduce((s, u) => s + (u.pure || 0n), 0n);
     a['o' + r.id] = () => { keep(); start(clone(db.recs.find(z => z.id === r.id))); };
     a['d' + r.id] = () => menu(`删除 ${r.cust || '没写顾客'} ${r.no}？`, [['删除，不能恢复', () => { db.recs = db.recs.filter(z => z.id !== r.id); persist(); records(q); }, 1], ['取消', () => records(q)]]);
-    return `<div class="li" style="padding:0 6px 0 14px"><button class="x" style="text-align:left;min-height:56px" data-x="o${r.id}">${esc(r.cust || '没写顾客')} ${esc(r.no)}<small>${esc(r.date)}${pure ? '　纯金 ' + fmt(pure) : ''}</small></button><b>${held(r) ? '～' : ''}${c.has && !c.need ? 'RM ' + rm(c.total) : ''}</b><button style="width:44px;height:44px;color:#5b6a64" data-x="d${r.id}" aria-label="删除">✕</button></div>`;
+    return `<div class="li" style="padding:0 6px 0 14px"><button class="x" style="text-align:left;min-height:56px" data-x="o${r.id}">${esc(r.cust || '没写顾客')} ${esc(r.no)}<small>${esc(r.date)}${pure ? '　纯金 ' + fmt(pure) : ''}</small></button><b${held(r) ? ' style="text-decoration:line-through"' : ''}>${c.has && !c.need ? 'RM ' + rm(c.total) : ''}</b><button style="width:44px;height:44px;color:#5b6a64" data-x="d${r.id}" aria-label="删除">✕</button></div>`;
   }).join('') || `<div class="empty">${db.recs.length ? '找不到' : '还没有记录。算好后按「下一张」，这张单就会存在这里。'}</div>`;
   if ($('#rq')) { $('#rl').innerHTML = rows; acts = a; return; }
   $('#layer').innerHTML = `<div class="full" style="bottom:0;z-index:6"><div class="bar"><span>记录</span><button data-x="back">返回</button></div><div style="padding:12px 14px 0"><input class="txt" id="rq" placeholder="找顾客" aria-label="找顾客" value="${esc(q)}"></div><div class="scroll sheet cl" id="rl" style="padding:0">${rows}</div></div>`;
