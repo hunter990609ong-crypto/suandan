@@ -230,13 +230,15 @@ $('clear').addEventListener('click', () => { items.forEach(i => URL.revokeObject
 
 // ---------- PDF ----------
 const reenc = async f => { const bm = await createImageBitmap(f); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); bm.close?.(); const o = { W: c.width, H: c.height, data: await toJpg(c, 0.88) }; c.width = c.height = 0; return o; };
+// 留白：顾客截图时只看到一张相片。top = 每张相片上面，end = 最后一张下面再加（都是页宽的几成）；封面不留，WhatsApp 预览才看得到日期
+const GAP = { top: 0.35, end: 0.55, bg: '0.953 0.945 0.925' };
 const buildPdf = pages => { const enc = new TextEncoder(), parts = [], offs = []; let off = 0; const push = x => { const u = typeof x === 'string' ? enc.encode(x) : x; parts.push(u); off += u.length; };
   push('%PDF-1.4\n'); const n = pages.length, kids = []; for (let i = 0; i < n; i++) kids.push((3 + i * 3) + ' 0 R');
   offs[1] = off; push('1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n'); offs[2] = off; push(`2 0 obj<</Type/Pages/Count ${n}/Kids[${kids.join(' ')}]>>endobj\n`);
-  pages.forEach((p, i) => { const po = 3 + i * 3, io = po + 1, co = po + 2, pw = 595, ph = Math.round(595 * p.H / p.W * 100) / 100;
+  pages.forEach((p, i) => { const po = 3 + i * 3, io = po + 1, co = po + 2, pw = 595, r2 = v => Math.round(v * 100) / 100, ih = r2(595 * p.H / p.W), top = i ? r2(pw * GAP.top) : 0, bot = i && i === n - 1 ? r2(pw * GAP.end) : 0, ph = r2(ih + top + bot);
     offs[po] = off; push(`${po} 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</Im ${io} 0 R>>>>/Contents ${co} 0 R>>endobj\n`);
     offs[io] = off; push(`${io} 0 obj<</Type/XObject/Subtype/Image/Width ${p.W}/Height ${p.H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${p.data.length}>>stream\n`); push(p.data); push('\nendstream endobj\n');
-    const c = `q ${pw} 0 0 ${ph} 0 0 cm /Im Do Q`; offs[co] = off; push(`${co} 0 obj<</Length ${c.length}>>stream\n${c}\nendstream endobj\n`); });
+    const c = (i ? `${GAP.bg} rg 0 0 ${pw} ${ph} re f ` : '') + `q ${pw} 0 0 ${ih} 0 ${bot} cm /Im Do Q`; offs[co] = off; push(`${co} 0 obj<</Length ${c.length}>>stream\n${c}\nendstream endobj\n`); });
   const tot = 3 + n * 3, xo = off; let x = `xref\n0 ${tot}\n0000000000 65535 f \n`; for (let i = 1; i < tot; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
   push(x + `trailer<</Size ${tot}/Root 1 0 R>>\nstartxref\n${xo}\n%%EOF`); return new Blob(parts, { type: 'application/pdf' }); };
 const prog = (k, n) => { $('bar').firstElementChild.style.width = (n ? Math.round(k / n * 100) : 0) + '%'; };
