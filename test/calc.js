@@ -14,6 +14,7 @@
   function r2(x) { // 四舍五入到两位小数，返回「仙」(BigInt)
     if (!x) return null;
     const [n, s] = x;
+    if (n < 0n) return -r2([-n, s]);
     if (s <= 2) return n * 10n ** BigInt(2 - s);
     const d = 10n ** BigInt(s - 2);
     return (n * 2n + d) / (2n * d);
@@ -35,6 +36,7 @@
   function goldRate(tael, p, chq) { const t = P(tael); return r2(mul(chq ? cheque(t) : t, pct(p), TAEL)); }
 
   function rounding(c, up) {
+    if (c < 0n) return -rounding(-c, up);
     const r = c % 100n;
     if (r === 0n) return 0n;
     return (up || r >= 90n) ? 100n - r : -r;
@@ -43,19 +45,25 @@
   function compute(v) {
     const o = { lines: [], sub: 0n, any: false, ups: [], sets: [], gold: 0n, need: false, warn: '' };
     let allGm = true, w = 0n, hasQ = false;
+    o.ret = 0n; o.back = false; o.retMiss = false; // 退货：重量加起来、有没有退、有没有漏填重量
     for (const r of v.rows) {
       const q = P(r.q), p = P(r.p);
-      const t = P(r.t) ? C(r.t) : q && p ? r2(mul(q, p)) : null;
+      let t = P(r.t) ? C(r.t) : q && p ? r2(mul(q, p)) : null;
+      if (r.neg && t !== null) t = -t; // 退货那行：数字照填，工钱用减的
       o.lines.push(t);
       if (t !== null) { o.sub += t; o.any = true; }
-      if (q) { // 按件、K、尺算的行，另外填了重量也加进总重
+      if (r.neg) { // 退的重量另外加，最后从总重量减掉
+        const g = r.u === 'gm' ? q : P(r.g);
+        if (g) { o.ret += r2(g); o.back = true; } else if (q || t !== null) o.back = o.retMiss = true;
+      } else if (q) { // 按件、K、尺算的行，另外填了重量也加进总重
         hasQ = true;
         if (r.u === 'gm') w += r2(q); else if (P(r.g)) w += C(r.g); else allGm = false;
       }
     }
     if (P(v.sub)) { o.sub = C(v.sub); o.any = true; }
     o.autoW = hasQ && allGm ? w : null;
-    o.W = P(v.W) ? C(v.W) : o.autoW;
+    o.gross = P(v.W) ? C(v.W) : o.autoW; // 没减退货的总重量
+    o.W = o.gross === null ? null : o.gross - o.ret;
 
     // 重量分配：填了的照填；没填的那一行升足拿剩下的；升足都填了，就由空的结价拿剩下的
     const U = v.ups.map(x => C(x.w)), S = v.sets.map(x => C(x.w));
