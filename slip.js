@@ -5,12 +5,21 @@ const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGgAAABfCAIAAACLARXj
 const SW = 763, SH = 1080, SK = 3, INK = '#21398a', RED = '#d6001c', COL = [65, 111, 437, 506, 592, 742]; // 纸的大小、放大几倍、表格直线的位置
 let slipBlob = null;
 
+const bgName = () => 'Brg2 Emas ' + (v.ups[0] && v.ups[0].k || '916');
+// 货名分三段：种类、名字、大小
+const nameParts = t => {
+  const c = /^(Return 退货|RTG?|RL|Cincin|Loket|Subang|Rantai(?: (?:Tangan|Leher|Kaki))?|Gelang(?: (?:Tangan|Kaki))?|Bangle|Ring|Pendant|Earring|Necklace|Bracelet)(?=\s|$)\s*/i.exec(t), cat = c ? c[1] : ''; let nm = c ? t.slice(c[0].length) : t, sz = '';
+  const m = /^(.*\S)\s+(\d+(?:\.\d+)?(?:\s*[-–~]\s*\d+(?:\.\d+)?)?\s*gm?)$/i.exec(nm); if (m) { nm = m[1]; sz = m[2]; }
+  return !nm && cat && cat !== 'Return 退货' ? { cat: '', nm: cat, sz } : { cat, nm, sz };
+};
 /* 每一行写什么：1 到 18 放货，19 Rounding，20 退货。超过 18 样就从下面的行开始，一行挤两个 */
 function slipRows() {
+  const dot = x => commas(x).replace(/\.$/, ''); // 打了 25. 就写 25
   const L = Array.from({ length: 20 }, () => []), F = c => c === null ? '' : fmt(c).replace('−', '-'), A = [], B = [];
   v.rows.forEach((r, i) => {
     if (!r.q && !r.p && !r.t) return;
-    const x = { d: r.neg ? ('Return 退货 ' + (r.d || '').replace(/return|退货?|[()（）]/ig, ' ').replace(/\s+/g, ' ').trim()).trim() : r.d || '', g: r.u !== 'gm' && r.g ? r.g : '', q: r.q ? (r.neg ? '-' : '') + commas(r.q) : '', p: r.p ? commas(r.p) : '', u: r.p ? '/' + r.u : '', t: F(o.lines[i]), n: r.n || 0, c: r.neg ? RED : INK }; // 退货写红色（用户要的）
+    const x = { d: r.neg ? ('Return 退货 ' + (r.d || '').replace(/return|退货?|[()（）]/ig, ' ').replace(/\s+/g, ' ').trim()).trim() : r.d || '', g: r.u !== 'gm' && r.g ? r.g : '', q: r.q ? (r.neg ? '-' : '') + dot(r.q) : '', p: r.p ? dot(r.p) : '', u: r.p ? '/' + r.u : '', t: F(o.lines[i]), n: r.n || 0, c: r.neg ? RED : INK }; // 退货写红色（用户要的）
+    if (r.ph && !r.d && !r.neg) x.d = A.length && A[A.length - 1].bg ? '〃' : bgName(), x.bg = 1; // 称重照片没有货名：第一行写 Brg2 Emas 916，下面写 〃（用户定的）
     (r.neg ? B : A).push(x);
   });
   const rnd = o.round ? { d: 'Rounding', g: '', q: '', p: '', u: '', t: F(o.round) } : null;
@@ -63,19 +72,30 @@ function drawSlip(L, logo) {
   ln(65, Y0, 742, Y0); for (let i = 0; i <= 20; i++) ln(65, yy(i), 742, yy(i)); COL.forEach(x => ln(x, Y0, x, yy(20)));
   // 货名：太长先缩到 13，再长就分两行，还是放不下的才剪掉写 …
   const cut = (t, z, w) => { font(z); if (g.measureText(t).width <= w) return t; let s = t; while (s && g.measureText(s + '…').width > w) s = s.slice(0, -1); return s.trim() + '…'; };
-  const name = (t, y, w, c = INK) => {
-    font(18); const k = w / g.measureText(t).width; if (k >= 13 / 18) return put([t, 18], COL[1] + 7, y + 20, { max: w, c });
-    font(12.5); let n = t.length; while (n > 1 && g.measureText(t.slice(0, n)).width > w) n--;
-    const sp = t.lastIndexOf(' ', n); if (n < t.length && sp > n * .5) n = sp;
-    if (n >= t.length) return put([t, 12.5], COL[1] + 7, y + 18, { c });
-    put([t.slice(0, n), 12.5], COL[1] + 7, y + 12, { c }); put([cut(t.slice(n).trim(), 12.5, w), 12.5], COL[1] + 7, y + 24, { c });
+  // 像手写那样：种类（RT、Cincin…）在最左，名字从中间开始、上下对齐，大小（2.6gm）靠右（用户要的）
+  const X1 = COL[1] + 7, NX = COL[1] + 78;
+  const lay = (t, z, yb, w, c, body) => { // body：名字放得下就一行，放不下由它决定怎样写
+    const { cat, nm, sz } = nameParts(t); let R = X1 + w, L = NX; font(z);
+    if (sz) { const n = sz.replace(/\s*gm?$/i, ''), a = Math.max(8.5, z * .6), b = a * .8; put([[n, a], ['gm', b]], R, yb, { a: 'r', c }); font(a); R -= g.measureText(n).width + 9; font(b); R -= g.measureText('gm').width; font(z); } // 大小（2.6gm）整个写小（用户要的）
+    if (cat) { const k = cat === 'Return 退货' ? z : Math.max(9.5, z * .7); put([cat, k], X1, yb, { c }); font(k); L = Math.max(L, X1 + g.measureText(cat).width + 9); font(z); } // 种类也写小（用户要的）；退货照旧大字
+    if (!nm) return; font(z); const W = g.measureText(nm).width;
+    if (nm[0] === '〃' && L + 24 + W <= R) L += 24; else if (!cat && L + W > R) L = Math.max(X1, R - W);
+    body(nm, L, R - L, W);
   };
+  const name = (t, y, w, c = INK) => lay(t, 18, y + 20, w, c, (nm, L, w, W) => {
+    if (w / W >= 13 / 18) return put([nm, 18], L, y + 20, { max: w, c });
+    font(12.5); let n = nm.length; while (n > 1 && g.measureText(nm.slice(0, n)).width > w) n--;
+    const sp = nm.lastIndexOf(' ', n); if (n < nm.length && sp > n * .5) n = sp;
+    if (n >= nm.length) return put([nm, 12.5], L, y + 18, { c });
+    put([nm.slice(0, n), 12.5], L, y + 12, { c }); put([cut(nm.slice(n).trim(), 12.5, w), 12.5], L, y + 24, { c });
+  });
+  const half = (t, yb, w, c) => lay(t, 12.5, yb, w, c, (nm, L, w) => put([cut(nm, 12.5, w), 12.5], L, yb, { c }));
   L.forEach((x, i) => {
     const y = yy(i), m = y + 20; put([`${i + 1}.`, 12.5], mid(0), y + 18, { a: 'c', b: true, c: K });
     if (!x.length) return;
     if (x.length < 2) {
       const r = x[0], c = r.c; font(18); if (r.d) name(r.d, y, COL[2] - COL[1] - 14 - (r.g ? g.measureText(`(${r.g}gm)`).width + 9 : 0), c);
-      if (r.g) put([`(${r.g}gm)`, 18], COL[2] - 8, m, { a: 'r', c });
+      if (r.g) put([[`(${r.g}`, 18], ['gm', 9], [')', 18]], COL[2] - 8, m, { a: 'r', c });
       put([r.q, 18], mid(2), m, { a: 'c', max: 61, c }); put([[r.p, 18], [r.u, 12.6]], mid(3), m, { a: 'c', max: 78, c }); put([r.t, 18], COL[5] - 8, m, { a: 'r', max: 136, c });
       return;
     }
@@ -86,7 +106,7 @@ function drawSlip(L, logo) {
       if (q.g) put(G(q), COL[2] - 7, y2, { a: 'r', c: q.c }); if (p.g && q.g) put(['/', 19], COL[2] - 13 - w, y + 20, { a: 'c' }); if (p.g) put(G(p), COL[2] - (q.g ? 19 + w : 7), y1, { a: 'r', c: p.c });
     }
     const gw = p.g || q.g ? 100 : 0, same = !q.d || q.d === p.d || (p.d && q.d === '〃'); // 货名：一样的写一次，不一样的一上一下
-    if (same) { if (p.d) name(p.d, y, 312 - gw, p.c); } else { if (p.d) put([cut(p.d, 12.5, 312 - gw), 12.5], COL[1] + 7, y + 12, { c: p.c }); put([cut(q.d, 12.5, 312 - gw), 12.5], COL[1] + 7, y + 24, { c: q.c }); }
+    if (same) { if (p.d) name(p.d, y, 312 - gw, p.c); } else { if (p.d) half(p.d, y + 12, 312 - gw, p.c); half(q.d, y + 24, 312 - gw, q.c); }
     const pair = (n, a, b) => { // 两个加起来比格子阔，就一起缩小；最小 12，再长就靠一上一下分开
       const W = (r, k) => r.reduce((s, [t, z]) => { font(z * k); return s + g.measureText(t).width; }, 0), room = COL[n + 1] - COL[n] - 13, k = Math.min(1, Math.max(.83, room / (W(a, 1) + W(b, 1))));
       put(a.map(([t, z]) => [t, z * k]), COL[n] + 5, y1, { c: p.c }); put(b.map(([t, z]) => [t, z * k]), COL[n + 1] - 6, y2, { a: 'r', c: q.c });
@@ -95,11 +115,16 @@ function drawSlip(L, logo) {
   });
 
   put(['Subtotal (RM)', 14.5], 578, 854, { a: 'r', b: true, c: K }); g.strokeRect(592, yy(20), 150, 31);
-  const S = o.any ? o.sub + (o.round || 0n) : null; if (S !== null) put([fmt(S).replace('−', '-'), 18], 734, 856, { a: 'r', max: 136 });
+  // 金未定：照他们手写的写法。加起来的数写在货的下一行（上面画一条线），重量写在 Subtotal 左边，下面只写 916；Subtotal、Total 空着
+  const S = o.any ? o.sub + (o.round || 0n) : null, end = v.tbd ? L.reduce((m, x, i) => x.length ? i + 1 : m, 0) : 0, low = v.tbd && end > 0 && end < 20;
+  if (low && S !== null) { g.strokeStyle = INK; g.lineWidth = 1.8; ln(628, yy(end) + 1, 738, yy(end) + 1); g.strokeStyle = '#111'; g.lineWidth = 1.4; put([fmt(S).replace('−', '-'), 18], 734, yy(end) + 20, { a: 'r', max: 136 }); }
+  if (v.tbd && o.W !== null) put([o.back && !o.retMiss ? `${fmt(o.gross)}gm - ${fmt(o.ret)}gm (退) = ${fmt(o.W)}gm` : fmt(o.W) + 'gm', 18], 118, 856, { max: 340 });
+  if (S !== null && !low) put([fmt(S).replace('−', '-'), 18], 734, 856, { a: 'r', max: 136 });
 
   // 下面的金：升足、结价，纸上有 3 行；多过 3 行就排密一点
   const D = [];
-  o.ups.forEach((u, i) => { if (u.w) D.push([v.ups[i].k || '916', fmt(u.w) + 'gm', u.pure !== null ? fmt(u.pure) + 'gm' : '', '', null]); });
+  if (v.tbd) v.ups.forEach((u, i) => D.push([u.k || '916', v.ups.length > 1 && o.ups[i].w ? fmt(o.ups[i].w) + 'gm' : '', '', '', null]));
+  else o.ups.forEach((u, i) => { if (u.w) D.push([v.ups[i].k || '916', fmt(u.w) + 'gm', u.pure !== null ? fmt(u.pure) + 'gm' : '', '', null]); });
   o.sets.forEach((s, i) => { if (s.w !== null || s.amt !== null) D.push([v.sets[i].k || '916', s.w !== null ? fmt(s.w) + 'gm' : '', '', s.rate !== null ? fmt(s.rate) : '', s.amt]); });
   const X = [65, 147, 305, 463, 592, 705, 742], G0 = 872, GH = 28, n = Math.max(3, D.length), h = 76.8 / n, z = Math.min(18, h * .7), gy = i => G0 + GH + h * i;
   ['Type of Gold', 'Weight (gm)', 'Pure Gold', 'Rate'].forEach((t, i) => put([t, 12.5], (X[i] + X[i + 1]) / 2, G0 + 18.5, { a: 'c', b: true, c: K }));
@@ -110,7 +135,7 @@ function drawSlip(L, logo) {
     if (r[4] !== null) { put([rm(r[4]), z], 698, y, { a: 'r', max: 100 }); put([sen(r[4]), z], 723.5, y, { a: 'c' }); }
   });
   put(['Total (RM)', 13], 583, 993, { a: 'r', b: true, c: K }); g.strokeRect(592, gy(n), 150, 24); ln(705, gy(n), 705, gy(n) + 24);
-  put([rm(o.total).replace('−', '-'), 18], 698, 995, { a: 'r', max: 100 }); put([sen(o.total), 18], 723.5, 995, { a: 'c' });
+  if (!v.tbd) put([rm(o.total).replace('−', '-'), 18], 698, 995, { a: 'r', max: 100 }); if (!v.tbd) put([sen(o.total), 18], 723.5, 995, { a: 'c' });
   if (v.by) { let z = 25; const f = () => { g.font = `italic bold ${z}px Arial, Helvetica, sans-serif`; return g.measureText(v.by).width; }; while (f() > 158 && z > 9) z--; g.fillStyle = '#1f4fc4'; g.textAlign = 'center'; g.fillText(v.by, 148, 1034); g.textAlign = 'left'; }
   ln(67, 1041, 230, 1041); put(['Issued By', 12.5], 148, 1057, { a: 'c', b: true, c: K });
   return c;
@@ -158,7 +183,7 @@ const slipWho = () => (localStorage.getItem('sdby') || '').trim();
 /* 改货名（Description）：AI 读错的、没有写的，都在这里打字 */
 function askNames(next) {
   const L = v.rows.map((r, i) => [r, i]).filter(([r]) => r.q || r.p || r.t);
-  $('#layer').innerHTML = `<div class="full" style="bottom:0;z-index:6"><div class="bar"><span>货名</span><button data-x="ok">好了</button></div><div class="scroll" style="padding:8px 14px 40px">${L.map(([r, i]) => `<label class="nmr"><small>${r.n || i + 1}.　${r.neg ? '退货 ' : ''}${esc(r.q)}${esc(r.u)}${r.p ? ' × ' + esc(r.p) : ''}</small><input class="txt" data-n="${i}" maxlength="60" autocomplete="off" value="${esc(r.d || '')}"></label>`).join('')}</div></div>`;
+  $('#layer').innerHTML = `<div class="full" style="bottom:0;z-index:6"><div class="bar"><span>货名</span><button data-x="ok">好了</button></div><div class="scroll" style="padding:8px 14px 40px">${L.map(([r, i]) => `<label class="nmr"><small>${r.n || i + 1}.　${r.neg ? '退货 ' : ''}${esc(r.q)}${esc(r.u)}${r.p ? ' × ' + esc(r.p) : ''}${r.d0 && r.d0 !== r.d ? `　单上写：${esc(r.d0)}` : ''}</small><input class="txt" data-n="${i}" maxlength="60" autocomplete="off"${r.ph && !r.d && !r.neg ? ` placeholder="${bgName()}"` : ''} value="${esc(r.d || '')}"></label>`).join('')}</div></div>`;
   acts = { ok: () => { $('#layer').querySelectorAll('[data-n]').forEach(e => { const r = v.rows[e.dataset.n], s = e.value.replace(/\s+/g, ' ').trim(); if (s) r.d = s; else delete r.d; }); touch(); close(); next(); } };
 }
 function askBy(next) {

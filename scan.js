@@ -8,13 +8,13 @@ ${PH}，里面是 JSON，不要写别的字。格式（这是格式说明，尖�
 {"sd":1,"cust":"<顾客>","cust0":"<单上写的顾客名>","inv":"<单号>","date":"<日/月/年>","rows":[["<Quantity 数字>","<单位>","<Unit Price 数字>","<Total 数字>","<括号里的重量>","<Item 号>","<货名>"]],"weight":"<总重量>","sub":"<Subtotal>","gold":[["<Type of Gold>","<Weight>","<Pure Gold>","<Rate>","<金额 RM.仙>"]],"total":"<Total RM>","unsure":["<看不清的格子>"]}
 规则：
 1. 每一项一行，照单上的顺序。单位只用 gm、pcs、K、尺。数量后面写 gm 就是 gm；写 K 就是 K；写尺就是尺；只写件数（整数）就是 pcs；有两位小数的（如 18.37）一定是 gm。数字照写，9.50 不要写成 9.5。Description 里面用括号写的重量（如 (2.47gm)），是这一项一共的重量，数字写进第 5 格；没有括号的重量（如 2.5gm、3-5.5gm）是一个的大小，不是数量，第 5 格留 ""，把它写在货名后面。
-2. 数字只写数字，不要单位、逗号或 RM。没写的留 ""。Rounding（如 -0.19、+0.02）不要当成一项。退货那行（写着「退」，或数量、Total 是负数，常在最下面第 20 行）也是一项，一定要抄，数量和 Total 前面都加 -，例如 ["-5.20","gm","10","-52","","20","Return"]。第 6 格是单上最左边印好的 Item 号，照抄。同一个 Item 号里挤了两项的（左上一组、右下一组），一定要拆成两项，先左上、后右下，不要配错：左上的数量配左上的单价和左上的 Total，右下的配右下的；两项的第 6 格写同一个 Item 号。划掉的不要。
+2. 数字只写数字，不要单位、逗号或 RM。没写的留 ""。Rounding（如 -0.19、+0.02）不要当成一项。货的下面画一条线、写着全部加起来的数（如 845.80），也不是一项，写进 sub。退货那行（写着「退」，或数量、Total 是负数，常在最下面第 20 行）也是一项，一定要抄，数量和 Total 前面都加 -，例如 ["-5.20","gm","10","-52","","20","Return"]。第 6 格是单上最左边印好的 Item 号，照抄。同一个 Item 号里挤了两项的（左上一组、右下一组），一定要拆成两项，先左上、后右下，不要配错：左上的数量配左上的单价和左上的 Total，右下的配右下的；两项的第 6 格写同一个 Item 号。划掉的不要。
 3. weight 是整张单的总重量（通常写在 Subtotal 左边）；写成几个数相加或相减的（如 859.34 + 58.58、120.00 - 19.76），整条照抄，不要自己加减，也不要只抄一个数；没写就留 ""。
-4. gold 是下面 Type of Gold 那个表，有写的每行都抄。中文那种纸没有这个表，会在空的行写「916: 158.48gm → 148.18gm」，就是 ["916","158.48","148.18","",""]，不要当成一项。
+4. gold 是下面 Type of Gold 那个表，有写的每行都抄；只写 916、别的格子都空的，就是 ["916","","","",""]。中文那种纸没有这个表，会在空的行写「916: 158.48gm → 148.18gm」，就是 ["916","158.48","148.18","",""]，不要当成一项。
 5. 看不清的照最像的写，再放进 unsure（行用 Item 号；挤两项的写 "7上q"、"7下q"）：第 3 行数量写 "3q"，第 3 行单价写 "3p"，第 3 行括号重量写 "3g"，第 3 行货名写 "3d"，总重量写 "weight"，gold 第 1 行重量写 "g1w"，Rate 写 "g1r"。
 6. ${short ? 'cust 和 cust0 都照单上手写的顾客名抄，不要改。' : `cust 从这个名单选最像的，完整照抄（不要抄括号）；名单里没有就照单上写。cust0 一定照单上手写的抄，不要看名单、不要改：${names}`}
 7. 顾客名在 Customer Name 或 M/S 那里。inv 是右上角 No: JM (A) 或 No: A 旁边的单号，只抄数字；date 是 Date 那里的日期，照 日/月/年 写。没写就留 ""；看不清的把 "inv" 或 "date" 放进 unsure。
-8. 第 7 格是 Description 那里手写的货名，每一行都要看、都要抄，例如 ["7.78","gm","13","101.14","","1","RT Cow King 手 2.6gm"]。最左边的种类（RT、Cincin、Loket、Subang 等）、中间的名字、右边的大小（2.6gm）都连在一起写。照抄：中文、马来文、简写都照样写，不要翻译、不要改成别的字。括号里的重量不用再写。画 " 或一条直线表示跟上面一样的，写 〃，后面再写这一行自己的，例如 "〃 3.5gm"、"〃 (B) 10gm"。那一行真的没写货名，就写 "-"，不要留空，也不要自己猜。看不清的写最像的，再放进 unsure。`;
+8. 第 7 格是 Description 那里手写的货名，每一行都要看、都要抄，例如 ["7.78","gm","13","101.14","","1","RT COCO KING 手 2.6gm"]。最左边的种类（RT、Cincin、Loket、Subang 等）、中间的名字、右边的大小（2.6gm）都连在一起写。单上手写像 Cow King、Coco King 的，一律写 COCO KING。其他照抄：中文、马来文、简写都照样写，不要翻译、不要改成别的字。括号里的重量不用再写。画 " 或一条直线表示跟上面一样的，写 〃，后面再写这一行自己的，例如 "〃 3.5gm"、"〃 (B) 10gm"。那一行真的没写货名，就写 "-"，不要留空，也不要自己猜。看不清的写最像的，再放进 unsure。`;
 }
 
 const AIS = ['ChatGPT', 'Gemini', 'Claude'];
@@ -58,6 +58,39 @@ function realUnit(q, u) { // 件数不会有小数；K 和尺最多一位小数�
   const n = (q.split('.')[1] || '').length;
   return n >= 2 || (n === 1 && u === 'pcs') ? 'gm' : u;
 }
+// 货名对工钱 App 的款式名字（sync.js 存在 sdst）。很像、而且只有一个最像的，才换成那边的写法；数字、1C/2C 不同就不换；拿不准就照手写的
+const ckKey = s => String(s).toLowerCase().replace(/手链/g, '手').replace(/项链/g, '链').replace(/[\s()（）\[\]\-–—.,·/／]+/g, '');
+const ckHan = s => s.replace(/[^\u2e80-\u9fff]/g, '').length; // 中文字数要一样，才不会把「轻装」这种字弄丢
+const ckNum = s => (String(s).toLowerCase().match(/\d+(?:\.\d+)?c?/g) || []).sort().join();
+function near(a, b, max) { // 改几个字才一样；超过 max 就不用算下去
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = q; }
+  return p[b.length];
+}
+let ckRaw = '', ckL = [], ckW = [];
+function styles() {
+  let raw = ''; try { raw = localStorage.getItem('sdst') || ''; } catch (e) {}
+  if (raw !== ckRaw) {
+    ckRaw = raw; let n = []; try { n = JSON.parse(raw || '[]'); } catch (e) {}
+    const m = new Map(), w = new Map();
+    n.forEach(x => { const k = ckKey(x); if (k.length > 1 && !m.has(k)) m.set(k, x); (String(x).match(/[A-Za-z]{2,}(?: [A-Za-z]{2,})*/g) || []).forEach(t => { if (t.length > 4 && !w.has(t.toLowerCase())) w.set(t.toLowerCase(), t); }); });
+    ckL = [...m].map(([k, x]) => ({ k, x, n: ckNum(x) })); ckW = [...w].map(([k, x]) => ({ k, x }));
+  }
+  return ckL;
+}
+const best = (L, k, max) => { let b = max + 1, r = []; L.forEach(o => { const d = near(k, o.k, max); if (d < b) { b = d; r = [o]; } else if (d === b && d <= max) r.push(o); }); return r.length === 1 ? r[0] : null; };
+function fixName(d) {
+  d = d.replace(/\bco(?:w|co|c|o)\s*king\b/gi, 'COCO KING');
+  if (!styles().length || /^[〃"]/.test(d)) return d;
+  const { cat, nm, sz } = nameParts(d); if (!nm) return d;
+  const t = /^(.*?)((?:\s*[（(]\s*[A-Z]{1,2}\s*[）)])?)$/i.exec(nm), k = ckKey(t[1]), nu = ckNum(t[1]), join = x => [cat, x + (t[2] ? ' ' + t[2].trim() : ''), sz].filter(Boolean).join(' ');
+  if (k.length < 2) return d;
+  const same = ckL.find(o => o.k === k); if (same) return join(same.x);
+  const b = k.length > 3 ? best(ckL.filter(o => o.n === nu && ckHan(o.k) === ckHan(k)), k, Math.floor(k.length / 5) || 1) : null; if (b) return join(b.x);
+  // 整个名字对不到，就只改里面的英文名（Cow King → COCO KING）
+  return join(t[1].replace(/[A-Za-z]{2,}(?: [A-Za-z]{2,})*/g, w => { const l = w.toLowerCase(); if (l.length < 5 || ckW.some(o => o.k === l && o.x === w)) return w; const e = ckW.find(o => o.k === l) || best(ckW, l, Math.floor(l.length / 5)); return e ? e.x : w; }));
+}
 function applyScan(j) {
   const keep = { id: v.id, photo: v.photo, date: v.date }, n = Object.assign(blank(), keep), yel = [], notes = [];
   const un = (Array.isArray(j.unsure) ? j.unsure : []).map(String), chk = {};
@@ -70,13 +103,14 @@ function applyScan(j) {
   if (dm) { const y = +dm[3] % 100 + 2000, d = new Date(y, dm[2] - 1, +dm[1]), ago = (Date.now() - d) / 864e5; if (d.getMonth() === dm[2] - 1 && ago >= 0 && ago < 366) { n.date = [dm[1], dm[2]].map(x => x.padStart(2, '0')).join('/') + '/' + y; n.pd = 1; } }
   if (n.no && un.includes('inv')) notes.push(`单号 ${n.no} 看不清，请对一次`);
   if (n.pd && un.includes('date')) notes.push(`日期 ${n.date} 看不清，请对一次`);
-  n.rows = []; let seen = false;
+  n.rows = []; let seen = false; const fixed = [];
   // 单上的 Item 号：全部都有、由小到大才用，不然照顺序 1、2、3
   const its = j.rows.filter(r => Array.isArray(r) && [r[0], r[2], r[3]].some(num)).map(r => +num(r[5])), okN = its.every((x, i) => Number.isInteger(x) && x > 0 && x < 100 && x >= (its[i - 1] || 0)), at0 = [];
   j.rows.forEach((r, i) => {
     if (!Array.isArray(r)) return;
     let [q, p, t] = [num(r[0]), num(r[2]), num(r[3])];
     if (!q && !p && !t) return;
+    if (!q && !p && t && n.rows.length > 1) { const z = Calc.compute(n); if (C(t) === z.sub) { if (!num(j.sub)) j.sub = t; return; } } // 画线加起来的数，不是一项
     const neg = [q, p, t].some(x => x[0] === '-') || r.some(x => /退/.test(x)), abs = x => x.replace(/^-/, '');
     [q, p, t] = [q, p, t].map(abs);
     if (!q && !p && +t < 1) return; // 单独一个几仙的数是尾数，不是一项
@@ -85,18 +119,23 @@ function applyScan(j) {
     if (!(q && p) && t) row.t = two(t); else if (t) chk['L' + k] = t;
     const g = abs(num(r[4])); if (g && row.u !== 'gm') row.g = two(g);
     if (okN) row.n = +num(r[5]);
-    const nm = String(r[6] == null ? '' : r[6]).replace(/\s+/g, ' ').trim().slice(0, 60); if (nm) seen = true; if (nm && !/^[-–—]+$/.test(nm)) row.d = nm; // 「-」是单上真的没写
+    const nm = String(r[6] == null ? '' : r[6]).replace(/\s+/g, ' ').trim().slice(0, 60); if (nm) seen = true; if (nm && !/^[-–—]+$/.test(nm)) { row.d = fixName(nm).slice(0, 60); if (row.d !== nm) { row.d0 = nm; const han = x => ckKey(x).replace(/[^\u2e80-\u9fff]/g, ''); if (han(nm) !== han(row.d)) fixed.push(`${okN ? row.n : k + 1}.「${nameParts(nm).nm}」→「${nameParts(row.d).nm}」`); } } // d0：单上原本的字 // 「-」是单上真的没写
     n.rows.push(row); at0[k] = i + 1;
   });
   const lb = rowLabs(n.rows);
   n.rows.forEach((row, k) => ['q', 'g', 'p'].forEach(f => { if ((f !== 'g' || row.g) && (okN ? [lb[k].t, row.n] : [at0[k]]).some(x => un.includes(x + f))) yel.push(`row.${k}.${f}`); }));
   const bad = n.rows.map((row, k) => row.d && (okN ? [lb[k].t, row.n] : [at0[k]]).some(x => un.includes(x + 'd')) ? (okN ? lb[k].t : k + 1) : '').filter(Boolean); if (bad.length) notes.push(`货名看不清：第 ${[...new Set(bad)].join('、')} 行，按「看单」可以改`);
+  if (fixed.length) notes.push(`货名照工钱 App 改了，请看对不对：${fixed.slice(0, 3).join('，')}${fixed.length > 3 ? ' …' : ''}`);
   if (n.rows.length && !seen) notes.push(`${ai()} 没有读货名。单上有写的话，按「看单」→「货名 改」来填`);
   const twos = [...new Set(lb.filter(x => x.two).map(x => x.n))]; if (twos.length) notes.push(`一行挤两个的：第 ${twos.join('、')} 行，请对一次`);
   if (!n.rows.length) n.rows.push(nRow());
 
   // 金：有 Rate 或金额的是结价，其他是升足
-  const ups = [], sets = [];
+  const ups = [], sets = [], G = (Array.isArray(j.gold) ? j.gold : []).filter(Array.isArray);
+  if (G.some(g => num(g[0])) && !G.some(g => [1, 2, 3, 4].some(x => num(g[x]))) && !num(j.total)) { // 下面只写 916、Total 空着：顾客还没决定升足还是结价
+    n.tbd = 1; const k = num(G[0][0]); if (k && k !== '916') n.ups = [Object.assign(nUp(), { k })];
+    notes.push('单上还没写升足或结价，先当「金未定」');
+  }
   (Array.isArray(j.gold) ? j.gold : []).forEach((g, i) => {
     if (!Array.isArray(g)) return;
     const [w, pure, rate, amt] = [1, 2, 3, 4].map(x => num(g[x])); if (![w, pure, rate, amt].some(Boolean)) return;

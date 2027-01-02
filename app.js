@@ -1,7 +1,8 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const { three, compute, goldRate, fmt, rm, sen, P, C } = Calc;
+const { three, goldRate, fmt, rm, sen, P, C } = Calc;
+const compute = x => { const c = Calc.compute(x); if (x.tbd) { c.ups.forEach(u => { u.pure = null; }); if (!P(x.total) && !P(x.round)) { c.round = 0n; c.total = c.sum; } } return c; }; // 金未定（x.tbd）：顾客还没决定升足还是结价，升足先空着，也不收尾数，845.80 就写 845.80（照他们手写的单）
 const clone = x => JSON.parse(JSON.stringify(x));
 const UNITS = ['gm', 'pcs', 'K', '尺'];
 const SEED = []; // 网页版谁都打得开，所以不放顾客名单，要在手机上自己贴上
@@ -104,7 +105,7 @@ function draw(scroll) {
   const gm = s => s ? `<span${s.length > 7 ? ' class="lo"' : ''}>${s}<i>gm</i></span>` : ''; // 重量后面的小 gm
   const ups = v.ups.map((x, i) => {
     const u = o.ups[i];
-    return kk(x, 'up', i) + `<div class="uw${x.w ? '' : ' o'}${K('up', i, 'w')}" ${D('up', i, 'w')}>${gm(x.w ? commas(x.w) : fmt(u.w)) || (i ? hint('重量') : '')}</div><div class="st pu o${x.pure ? ' man' : ''}${K('up', i, 'P')}" ${D('up', i, 'P')}>${u.pure !== null ? gm(fmt(u.pure)) : ''}<small>${u.pct ? '× ' + three(u.pct) + '%' : '填 %'}</small></div><div></div><div></div><div class="z"></div>`;
+    return kk(x, 'up', i) + `<div class="uw${x.w ? '' : ' o'}${K('up', i, 'w')}" ${D('up', i, 'w')}>${gm(x.w ? commas(x.w) : fmt(u.w)) || (i ? hint('重量') : '')}</div><div class="st pu o${x.pure ? ' man' : ''}${K('up', i, 'P')}" ${D('up', i, 'P')}>${v.tbd ? '<b class="tbd">金未定</b>' : u.pure !== null ? gm(fmt(u.pure)) : ''}${v.tbd ? '' : `<small>${u.pct ? '× ' + three(u.pct) + '%' : '填 %'}</small>`}</div><div></div><div></div><div class="z"></div>`;
   }).join('');
   const sets = v.sets.map((x, i) => {
     const s = o.sets[i], r = s.w !== null && s.amt === null;
@@ -149,7 +150,7 @@ function drawLayer() {
     } else {
       const w = o.ups[pop.i].w, x = clone(v); Object.assign(x.ups[pop.i], d);
       const ci = custOf(), can = pop.i === 0 && ci >= 0 && !d.pure && d.pct && three(d.pct) !== three(db.custs[ci].rate);
-      h = `<div class="fr">%${bx('pct')}</div>${can ? `<button class="fr ck2" data-x="sv" role="switch" aria-checked="${!!d.sv}"><span>以后这个顾客都用 ${three(d.pct)}%<small>原本 ${three(db.custs[ci].rate)}%</small></span><i class="sw${d.sv ? ' on' : ''}"></i></button>` : ''}<div class="fr">或直接填纯金${bx('pure', 1)}</div>`;
+      h = `<div class="fr">%${bx('pct')}</div>${can ? `<button class="fr ck2" data-x="sv" role="switch" aria-checked="${!!d.sv}"><span>以后这个顾客都用 ${three(d.pct)}%<small>原本 ${three(db.custs[ci].rate)}%</small></span><i class="sw${d.sv ? ' on' : ''}"></i></button>` : ''}<div class="fr">或直接填纯金${bx('pure', 1)}</div><button class="btn tb" data-x="gtbd">金未定</button>`;
       const p = compute(x).ups[pop.i].pure;
       res = `<span>${w !== null ? fmt(w) + ' gm' : '纯金'}</span><b${d.pure ? ' class="man"' : ''}>${p !== null ? fmt(p) + ' gm' : ''}</b>`;
       del = v.ups.length > 1;
@@ -177,7 +178,17 @@ function items() {
   return a;
 }
 const custOf = () => v.cust ? db.custs.findIndex(c => c.name === v.cust) : -1;
+// 金未定的单，顾客决定了：升足就照平时算；结价就把重量全部搬去结价那行，再填 Tael（一半一半的，自己改结价的重量，剩下的自己算升足）
+function decide() {
+  menu('顾客决定了？', [
+    ['全部升足', () => { delete v.tbd; touch(); close(); draw(true); }],
+    ['全部结价', () => { delete v.tbd; if (!v.sets[0].w && o.W) v.sets[0].w = fmt(o.W).replace(/,/g, ''); touch(); close(); draw(true); openPop('set', 0); }],
+    ['一半升足，一半结价', () => { delete v.tbd; touch(); close(); cur = { t: 'set', i: 0, f: 'w' }; setPad(true); draw(true); toast('填结价的重量，剩下的自动算升足'); }],
+    ['还没决定', close]
+  ]);
+}
 function openPop(t, i) {
+  if (v.tbd) return decide();
   setPad(true);
   cur = { t, i, f: t === 'set' ? 'R' : 'P' };
   if (t === 'set') {
@@ -430,6 +441,7 @@ $('#layer').addEventListener('click', e => {
   if (x === 'bg') { if (e.target === b) close(); return; }
   if (x === 'gx' || x === 'cx') { close(); return draw(); }
   if (x === 'gok') return popOk();
+  if (x === 'gtbd') { v.tbd = 1; v.ups.forEach(u => { u.pure = ''; }); touch(); close(); draw(true); return toast('升足先空着，单上只写重量'); }
   if (x === 'pdel') return popDel();
   if (x === 'chq') { pop.d.chq = !pop.d.chq; return drawLayer(); }
   if (x === 'sv') { pop.d.sv = !pop.d.sv; return drawLayer(); }
@@ -501,18 +513,20 @@ $('#clear').onclick = () => {
 };
 $('#next').onclick = () => { if (!used()) return toast('这张还是空的'); save(); start(blank()); toast('已保存，开新的一张'); };
 const keep = () => { if (db.dirty && used()) save(); };
+let onlyT = false;
 function records(q = '') {
   mode = null;
-  const a = { back: () => { close(); draw(); } };
-  const list = db.recs.filter(r => (r.cust + ' ' + r.no + ' ' + r.date).toLowerCase().includes(q.toLowerCase()));
+  const a = { back: () => { onlyT = false; close(); draw(); }, tbd: () => { onlyT = !onlyT; records(q); } }, nT = db.recs.filter(r => r.tbd).length; if (!nT) onlyT = false;
+  const chip = nT ? `<button class="tbf${onlyT ? ' on' : ''}" data-x="tbd" aria-pressed="${onlyT}">${onlyT ? '✓ ' : ''}只看金未定（${nT}）</button>` : '';
+  const list = db.recs.filter(r => (!onlyT || r.tbd) && (r.cust + ' ' + r.no + ' ' + r.date).toLowerCase().includes(q.toLowerCase()));
   const rows = list.map(r => {
     const c = compute(r), pure = c.ups.reduce((s, u) => s + (u.pure || 0n), 0n);
     a['o' + r.id] = () => { keep(); start(clone(db.recs.find(z => z.id === r.id))); };
     a['d' + r.id] = () => menu(`删除 ${r.cust || '没写顾客'} ${r.no}？`, [['删除，不能恢复', () => { db.recs = db.recs.filter(z => z.id !== r.id); persist(); records(q); }, 1], ['取消', () => records(q)]]);
-    return `<div class="li" style="padding:0 6px 0 14px"><button class="x" style="text-align:left;min-height:56px" data-x="o${r.id}">${esc(r.cust || '没写顾客')} ${esc(r.no)}<small>${esc(r.date)}${pure ? '　纯金 ' + fmt(pure) : ''}</small></button><b${held(r) ? ' style="text-decoration:line-through"' : ''}>${c.has && !c.need ? 'RM ' + rm(c.total) : ''}</b><button style="width:44px;height:44px;color:#5b6a64" data-x="d${r.id}" aria-label="删除">✕</button></div>`;
+    return `<div class="li" style="padding:0 6px 0 14px"><button class="x" style="text-align:left;min-height:56px" data-x="o${r.id}">${esc(r.cust || '没写顾客')} ${esc(r.no)}<small>${esc(r.date)}${r.tbd ? `　<i class="tbd">金未定</i>${c.W ? '　' + fmt(c.W) + 'gm' : ''}` : pure ? '　纯金 ' + fmt(pure) : ''}</small></button><b${held(r) ? ' style="text-decoration:line-through"' : ''}>${c.has && !c.need ? 'RM ' + (r.tbd ? fmt(c.total) : rm(c.total)) : ''}</b><button style="width:44px;height:44px;color:#5b6a64" data-x="d${r.id}" aria-label="删除">✕</button></div>`;
   }).join('') || `<div class="empty">${db.recs.length ? '找不到' : '还没有记录。算好后按「下一张」，这张单就会存在这里。'}</div>`;
-  if ($('#rq')) { $('#rl').innerHTML = rows; acts = a; return; }
-  $('#layer').innerHTML = `<div class="full" style="bottom:0;z-index:6"><div class="bar"><span>记录</span><button data-x="back">返回</button></div><div style="padding:12px 14px 0"><input class="txt" id="rq" placeholder="找顾客" aria-label="找顾客" value="${esc(q)}"></div><div class="scroll sheet cl" id="rl" style="padding:0">${rows}</div></div>`;
+  if ($('#rq')) { $('#rl').innerHTML = rows; $('#rt').innerHTML = chip; acts = a; return; }
+  $('#layer').innerHTML = `<div class="full" style="bottom:0;z-index:6"><div class="bar"><span>记录</span><button data-x="back">返回</button></div><div style="padding:12px 14px 0"><input class="txt" id="rq" placeholder="找顾客" aria-label="找顾客" value="${esc(q)}"><div id="rt">${chip}</div></div><div class="scroll sheet cl" id="rl" style="padding:0">${rows}</div></div>`;
   acts = a; $('#rq').oninput = e => records(e.target.value);
 }
 function text() {
@@ -521,7 +535,7 @@ function text() {
   v.rows.forEach((r, i) => { if (o.lines[i] !== null) s.push(r.t || !r.q || !r.p ? `${i + 1}. ${r.q ? r.q + r.u + ' ' : ''}= ${fmt(o.lines[i])}` : `${i + 1}. ${r.q}${r.u}${r.u !== 'gm' && r.g ? `(${r.g}gm)` : ''} × ${r.p} = ${fmt(o.lines[i])}`); });
   if (o.back && !o.retMiss && o.gross !== null) s.push('', `总重量 ${fmt(o.gross)}gm − 退 ${fmt(o.ret)}gm = ${fmt(o.W)}gm`);
   s.push('', `Subtotal: ${fmt(o.sub)}`);
-  o.ups.forEach((u, i) => { if (u.w) s.push(`${v.ups[i].k || 916} ${fmt(u.w)}gm` + (u.pure !== null ? `，Pure Gold ${fmt(u.pure)}gm` : '')); });
+  o.ups.forEach((u, i) => { if (u.w) s.push(`${v.ups[i].k || 916} ${fmt(u.w)}gm` + (u.pure !== null ? `，Pure Gold ${fmt(u.pure)}gm` : v.tbd ? '（金未定）' : '')); });
   o.sets.forEach((x, i) => { if (x.amt !== null) s.push(`${v.sets[i].k || 916} ${x.w !== null ? fmt(x.w) + 'gm ' : ''}${x.rate !== null ? '@ ' + fmt(x.rate) + '/gm ' : ''}= ${fmt(x.amt)}`); });
   if (o.round) s.push(`Rounding: ${o.round > 0n ? '+' : ''}${fmt(o.round)}`);
   s.push(`Total: RM ${o.total % 100n ? fmt(o.total) : rm(o.total)}`);

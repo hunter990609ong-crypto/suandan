@@ -38,6 +38,7 @@ async function many(list, k) { // list: [[旧, 新], …]，旧 null = 新加，
 
 function listen() {
   if (off) off();
+  names();
   const { collection, query, where, onSnapshot } = F;
   say('同步中…');
   off = onSnapshot(query(collection(fs, 'sdc'), where('g', '==', G)), { includeMetadataChanges: true }, s => {
@@ -51,6 +52,13 @@ function listen() {
     if (e.code === 'permission-denied') { say('不能拿名单'); A.toast('你已经不能用网上的名单，请问管理员'); }
     else say('同步不到');
   });
+}
+
+// 款式名字：工钱网页放的名单（sdn/main，只有名字）。读不到就用手机里上次的
+let offN = null;
+function names() {
+  if (offN) offN();
+  offN = F.onSnapshot(F.doc(fs, 'sdn', 'main'), s => { const d = s.data(); if (d && Array.isArray(d.n)) LS.set('sdst', JSON.stringify(d.n)); }, () => {});
 }
 
 function askUpload(local) {
