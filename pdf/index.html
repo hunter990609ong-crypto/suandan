@@ -78,12 +78,18 @@ input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px
 </section>
 
 <style>
+#kinds{display:flex;flex-wrap:wrap;column-gap:8px;margin:-4px 0 6px}
+#kinds label{display:flex;align-items:center;gap:5px;min-height:36px;font-size:13px}
+#kinds input{appearance:none;-webkit-appearance:none;flex:none;width:17px;height:17px;margin:0;border:2px solid #a8977c;border-radius:4px;background:none;color:#fff;font-size:13px;line-height:13px;text-align:center;font-weight:900}
+#kinds input:checked{background:var(--gold);border-color:var(--gold)}#kinds input:checked::after{content:'✓'}
+#fname{flex:1 1 200px;min-width:0;display:block;margin:0;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;line-height:1.5;resize:none;overflow:hidden}
 #bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--gold)}
 </style>
 <section>
 <h2>2. 做 PDF</h2>
+<div id="kinds" role="group" aria-label="文件名加种类"></div>
 <div class="row">
-  <input type="text" id="fname" value="" aria-label="文件名" style="flex:1 1 200px">
+  <textarea id="fname" rows="1" aria-label="文件名" autocomplete="off" spellcheck="false"></textarea>
   <span class="mut">.pdf</span>
 </div>
 <div class="row" style="margin-top:10px">
@@ -110,13 +116,27 @@ const p2 = n => String(n).padStart(2, '0'), ymdOf = d => `${d.getFullYear()}-${p
 const THS = ['cream', 'tiffany', 'emerald'];
 const themeOf = d => { const n = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 21)) / 864e5), w = Math.floor(n / 7), k = [2, 2, 0, 0, 1, 1, 1][n - w * 7]; return THS[((k + w) % 3 + 3) % 3]; };
 let day = '', th = 'cream', named = false;
-const autoName = () => { if (named) return; const [, m, d] = day.split('-').map(Number); if (d) $('fname').value = `JM readystock ${d} ${MON[m - 1]}`; };
+// 文件名：JM readystock（种类）（日期）。打钩加种类，Leher 和 Kaki 一起勾就合起来写
+const KINDS = ['Rantai Tangan', 'Rantai Leher', 'Rantai Kaki', 'Cincin', 'Subang', 'Loket'];
+let kind = '';
+const grow = () => { const f = $('fname'); f.style.height = 'auto'; if (f.scrollHeight) f.style.height = f.scrollHeight + f.offsetHeight - f.clientHeight + 'px'; }; // 名字长就换行，看得到全部
+const kindText = () => [...$('kinds').querySelectorAll('input:checked')].map(c => c.value.toUpperCase()).join(', ').replace('RANTAI LEHER, RANTAI KAKI', 'RANTAI LEHER & KAKI');
+const autoName = () => { if (named) return; const [, m, d] = day.split('-').map(Number); if (d) $('fname').value = `JM readystock ${kind && kind + ' '}${d} ${MON[m - 1]}`; grow(); };
+const setKind = () => {
+  const old = kind, f = $('fname'); kind = kindText(); if (!named) return autoName();
+  // 自己改过名字：只换种类那几个字，其他不动
+  let v = f.value; if (old && v.includes(old)) v = v.replace(old, () => kind); else if (kind) v = /\s\d{1,2} [A-Z]{3}\s*$/.test(v) ? v.replace(/(\s\d{1,2} [A-Z]{3})\s*$/, (x, t) => ' ' + kind + t) : v + ' ' + kind;
+  f.value = v.replace(/\s+/g, ' ').trim(); grow();
+};
+$('kinds').append(...KINDS.map(k => { const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.value = k; c.addEventListener('change', setKind); l.append(c, k); return l; }));
 const newDay = () => {
-  const d = new Date(); day = ymdOf(d); th = themeOf(d); named = false; autoName();
+  const d = new Date(); day = ymdOf(d); th = themeOf(d); named = false; kind = ''; for (const c of $('kinds').querySelectorAll('input')) c.checked = false; autoName();
 };
 const theme = () => th;
 newDay();
-$('fname').addEventListener('input', () => { named = !!$('fname').value.trim(); });
+$('fname').addEventListener('input', () => { const f = $('fname'); if (/[\r\n]/.test(f.value)) f.value = f.value.replace(/[\r\n]+/g, ' '); named = !!f.value.trim(); grow(); });
+$('fname').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('fname').blur(); } });
+new ResizeObserver(grow).observe($('fname').parentElement); // 密码画面过了才看得到，那时再量高度
 // 网页一直开着过了夜：回来时换成新的一天（已经选了相片就不动）
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !items.length && ymdOf(new Date()) !== day) { newDay(); } });
 
