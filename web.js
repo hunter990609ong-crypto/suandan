@@ -1,7 +1,7 @@
 'use strict';
 /* 在浏览器里代替 Android 那一层：存资料、拍照、分享、剪贴板。不会把任何资料传上网。 */
 (() => {
-  const VER = '1.19'; // 改版时跟 sw.js 一起改
+  const VER = '1.20'; // 改版时跟 sw.js 一起改
   const idb = () => new Promise((ok, no) => { const r = indexedDB.open('suandan', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const tx = async (mode, f) => { const d = await idb(); return new Promise((ok, no) => { const t = d.transaction('p', mode), q = f(t.objectStore('p')); t.oncomplete = () => { d.close(); ok(q && q.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }); };
   const mem = {}; // 刚拍的照片，分享时要马上拿得到
@@ -47,15 +47,14 @@
     const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9)); return note[key] = new File([b], big ? '00.jpg' : '0.jpg', { type: 'image/jpeg' });
   }
   async function sendW(names) {
-    const text = mixPrompt(names.length); clip(text);
     const ph = await labels(names); if (ph.includes(null)) return onNative('照片已经不在了');
     const fs = [...await notes(names.length), ...ph];
     if (!navigator.canShare || !navigator.canShare({ files: fs })) return onNative('这个浏览器不能分享照片，请用手机');
-    const d = { files: fs, text }; // 文字也一起带，那个 App 收文字的话就直接在输入框里
-    try { await navigator.share(navigator.canShare(d) ? d : { files: fs }); } catch (e) { if (e.name !== 'AbortError') onNative('分享不到，请再按一次'); }
+    try { await navigator.share({ files: fs }); } // 只发照片，不带文字、也不复制：说明图里都有（用户要的）
+    catch (e) { if (e.name !== 'AbortError') onNative('分享不到，请再按一次'); }
   }
   function readyW(names) {
-    sheet(`<h3>${names.length} 张照片好了</h3><div class="stp"><i>1</i><div>按下面的按钮，选 ${ai()}<small>会多${ai() === 'Gemini' && names.length < WMAX ? '两' : '一'}张写满字的说明图，不要删掉</small></div></div><div class="stp" style="border:0"><i>2</i><div>在 ${ai()} 直接按发送，不用粘贴<small>如果它没有照着读，才长按输入框「粘贴」再发一次</small></div></div><button class="btn ok" style="height:54px;font-size:18px;margin-top:8px;flex:none" data-x="go">发给 ${ai()}</button><button class="btn" style="margin-top:10px;flex:none" data-x="cp">只复制要读什么</button>`, {
+    sheet(`<h3>${names.length} 张照片好了</h3><div class="stp"><i>1</i><div>按下面的按钮，选 ${ai()}<small>会多${ai() === 'Gemini' && names.length < WMAX ? '两' : '一'}张写满字的说明图，不要删掉</small></div></div><div class="stp" style="border:0"><i>2</i><div>在 ${ai()} 直接按发送，不用粘贴<small>如果它没有照着读，才按下面「复制文字说明」，贴上再发一次</small></div></div><button class="btn ok" style="height:54px;font-size:18px;margin-top:8px;flex:none" data-x="go">发给 ${ai()}</button><button class="btn" style="margin-top:10px;flex:none" data-x="cp">复制文字说明（平时不用）</button>`, {
       go: () => { sendW(names); close(); }, cp: async () => toast(await clip(mixPrompt(names.length)) ? '已复制' : '复制不到')
     });
   }
