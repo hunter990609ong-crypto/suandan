@@ -1,7 +1,7 @@
 'use strict';
 /* 在浏览器里代替 Android 那一层：存资料、拍照、分享、剪贴板。不会把任何资料传上网。 */
 (() => {
-  const VER = '1.17'; // 改版时跟 sw.js 一起改
+  const VER = '1.18'; // 改版时跟 sw.js 一起改
   const idb = () => new Promise((ok, no) => { const r = indexedDB.open('suandan', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const tx = async (mode, f) => { const d = await idb(); return new Promise((ok, no) => { const t = d.transaction('p', mode), q = f(t.objectStore('p')); t.oncomplete = () => { d.close(); ok(q && q.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }); };
   const mem = {}; // 刚拍的照片，分享时要马上拿得到
@@ -15,7 +15,7 @@
       const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
       c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
       const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height);
-      if (no) { const h = Math.round(Math.max(c.width, c.height) * .07), bar = Math.round(h * 1.2); c.height += bar; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, bar, c.width, c.height - bar); g.fillStyle = '#d6001c'; g.fillRect(0, 0, h * 1.5, bar); g.fillStyle = '#fff'; g.font = `bold ${h}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(no, h * .75, h * .64); if (ask) { g.fillStyle = '#000'; g.textAlign = 'left'; g.font = `bold ${Math.min(h * .7, (c.width - h * 1.9) / ask.length)}px sans-serif`; g.fillText(ask, h * 1.75, h * .64); } }
+      if (no) { const h = Math.round(Math.max(c.width, c.height) * .07), bar = Math.round(h * 1.2); c.height += bar; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, bar, c.width, c.height - bar); g.fillStyle = '#d6001c'; g.fillRect(0, 0, h * 1.7, bar); g.fillStyle = '#fff'; g.font = `bold ${h}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(no, h * .85, h * .64); if (ask) { g.fillStyle = '#000'; g.textAlign = 'left'; g.font = `bold ${Math.min(h * .7, (c.width - h * 2.1) / ask.length)}px sans-serif`; g.fillText(ask, h * 1.95, h * .64); } }
       return await new Promise(ok => c.toBlob(ok, 'image/jpeg', .85));
     } finally { URL.revokeObjectURL(url); }
   }
@@ -33,7 +33,7 @@
   }
   /* 称重照片：手机里存干净的，几张一起发的，发出去的那份上面有号码 */
   const lab = {};
-  async function labels(names) { return Promise.all(names.map(async (n, i) => { const G = ai() === 'Gemini', k = n + '#' + (G ? 'g' : '') + (G || names.length > 1 ? i + 1 : 0); if (!lab[k]) { const b = await get(n); if (!b) return null; lab[k] = G || names.length > 1 ? await shrink(b, 2000, i + 1, G ? '称重照片：抄重量和手写的单价' : '') : b; } return new File([lab[k]], `${i + 1}.jpg`, { type: 'image/jpeg' }); })); }
+  async function labels(names) { return Promise.all(names.map(async (n, i) => { const G = ai() === 'Gemini', k = n + '#' + (G ? 'g' : '') + (G || names.length > 1 ? i + 1 : 0); if (!lab[k]) { const b = await get(n); if (!b) return null; lab[k] = G || names.length > 1 ? await shrink(b, 2000, PNO[i], G ? '称重照片：抄重量和手写的单价' : '') : b; } return new File([lab[k]], `${i + 1}.jpg`, { type: 'image/jpeg' }); })); }
   /* 说明图：把要读什么写成一张图，跟照片一起发，就不用自己粘贴（用户要的） */
   const note = {};
   const notes = async n => ai() !== 'Gemini' ? [await noteImg(n)] : n > WMAX - 1 ? [await noteImg(n, true)] : [await noteImg(n, true), await noteImg(n)]; // Gemini 先看大字的

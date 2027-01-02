@@ -3,28 +3,33 @@
    等答案的照片放在 v.wq，每行的照片名字放在 row.ph。照片只在手机里。 */
 const WMAX = 9; // 一次最多几张；再加一张说明图就是 10 张，AI 那边一次通常最多 10 张
 const wmax = () => ai() === 'Gemini' ? WMAX - 1 : WMAX; // Gemini 有两张说明图
+/* 照片号故意不连续：写 1、2、3 的话，AI 会自己按价钱排好再重新编号，照片就配错（用户遇过） */
+const PNO = ['K7', 'R4', 'T2', 'H3', 'P8', 'D5', 'X6', 'F9', 'E1'];
+const phNo = (s, n) => { if (n === 1) return 1; const t = String(s == null ? '' : s).trim().toUpperCase(), k = PNO.indexOf(t); return k >= 0 ? k + 1 : +num(t); }; // 第几张；它只写数字的也先收，再叫人对
 function wPrompt(n) {
   return `请读这 ${n} 张称重照片，把重量和单价照抄下来。不要计算。
 ${PH}，里面是 JSON，不要写别的字。格式（尖括号换成照片上的内容）：
-{"wt":1,"rows":[["<照片号>","<重量>","<单价>","<单位>","<件数>","<退货的字>"]],"unsure":["<看不清的格子>"]}
+{"wt":1,"cust0":"<顾客名>","rows":[["<照片号>","<重量>","<单价>","<单位>","<件数>","<退货的字>"]],"unsure":["<看不清的格子>"]}
 规则：
-1. ${n > 1 ? `每张照片最上面加了一条白边，里面红底白字的号码（1 到 ${n}）就是照片号。每张称重照片都要有一行，照号码排，不要漏掉。` : '照片号写 1。'}
+1. ${n > 1 ? `每张照片最上面加了一条白边，里面红底白字的就是照片号：${PNO.slice(0, n).join('、')}。照抄，不要改成 1、2、3。每张称重照片都要有一行，不要漏掉。` : '照片号写 1。'}
 2. 重量是电子秤屏幕上的数字（单位 g），小数点后面的也要抄，例如 9.50 不要写成 9.5。算件的也要抄重量。
 3. 单价是手写或打字在袋子、纸或照片上的数字，例如 17 或 6.5。款式名字和款号（例如英文名下面的四位数）、尺上的刻度、秤的按键，都不是单价。
 4. 单位是单价怎样算：只有一个价钱、没写别的，就是 gm，件数留 ""。写着「几个 x 价钱」或 /pcs、/pc、/piece、只、粒、个、对的，就是 pcs；写 K 就是 K；写尺就是尺。这三种要把数量写进件数。例如照片上写「3 x 12/pcs」，秤是 1.80，就是 ["1","1.80","12","pcs","3",""]。只写「12/pcs」没写几个的，件数一定留 ""，不要自己数照片里有几个，写成 ["1","1.80","12","pcs","",""]。
 5. 照片上任何地方写着 return、退、退货、rosak、defect、坏 这类字（大小写都算），把那个字照抄进第 6 格；没有就留 ""。重量和价钱照样写正数。
 6. 只写数字，不要 RM。完全看不到的留 ""，不要猜。
-7. 看不清的照最像的写，再放进 unsure：第 3 张的重量写 "3w"，单价写 "3p"，件数或单位写 "3n"。`;
+7. 看不清的照最像的写，再放进 unsure：照片 T2 的重量写 "T2w"，单价写 "T2p"，件数或单位写 "T2n"。
+8. cust0 是顾客的名字：每张照片的袋子、便条纸、标签上都找一找，有写人名或店名（例如 Kedai Emas ABC、ABC Gold）就照抄，不要改。写在哪一张都可以，只抄一个。JM、秤的牌子、款式名字不是顾客。全部照片都没写才留 ""。
+9. 一张一张读：同一行的照片号、重量、单价一定是同一张照片上的。不要按价钱或重量重新排。`;
 }
 /* 单和称重照片可以一起选，由 AI 看是哪一种（用户定的） */
 function mixPrompt(n, img) { // img：写在说明图上的那份
   return `${img ? '这张图是说明，不算照片。请照这里写的，读同时发来的其他照片：' : '如果有一张图上面写满说明，那张不算照片。'}
 先看这 ${n} 张照片，每一张是哪一种：
-甲、单：一张 JM 单的表格，有 Item、Quantity、Unit Price、Total 这些栏，里面是手写的数字。
+甲、单：一张 JM 单的表格，有 Item 或 No.、Description、Quantity、Unit Price、Total 或 Amount 这些栏，里面是手写的货名和数字。
 乙、称重照片：电子秤，屏幕上有重量，旁边或袋子上写着价钱。
 全部是单：只照【甲】的格式回复。全部是称重照片：只照【乙】的格式回复。
 两种都有：把两个 JSON 放在一起，写成 {"both":[<甲的 JSON>,<乙的 JSON>]}；乙里面只写称重照片，单不要写进去。
-单只读一张（号码最小的那张）。甲的 JSON 里多写两样："no":"<这张单的照片号>"，"more":["<其他单的照片号>"]，没有其他单就写 []。
+单只读一张（先发的那张）。甲的 JSON 里多写两样："no":"<这张单的照片号>"，"more":["<其他单的照片号>"]，没有其他单就写 []。
 ${PH}，不要写别的字。
 
 【甲】
@@ -40,14 +45,15 @@ function bigNote() {
 重量 = 电子秤屏幕上的数字，小数照抄。
 !单价 = 手写的数字，一定要抄
 单价写在袋子、纸条或照片上，例如 17，就是 1 gm 工钱 17。四位数的款号不是单价。
-红底白字的号码是照片号。一张照片一行，不要漏。
+红底白字的 ${PNO.slice(0, 3).join('、')} 这些是照片号，照抄，不要改成 1、2、3。一张照片一行，不要漏。
 ${PH}，照这个格式：
-{"wt":1,"rows":[["<照片号>","<重量>","<单价>","<单位>","<件数>","<退货的字>"]],"unsure":[]}
+{"wt":1,"cust0":"<顾客名>","rows":[["<照片号>","<重量>","<单价>","<单位>","<件数>","<退货的字>"]],"unsure":[]}
+• 顾客名：袋子或纸条上写的人名、店名，照抄；没写就 ""
 • 只写一个价钱：单位 gm，件数 ""
 • 写 3 x 12/pcs：单价 12，单位 pcs，件数 3
 • 只写 12/pcs：单价 12，单位 pcs，件数 ""
 • 有写 return、退、rosak、defect：那个字放第 6 格，没有就 ""
-• 看不清：写最像的，unsure 加 "3p"（第 3 张的单价）或 "3w"（重量）；完全看不到才写 ""
+• 看不清：写最像的，unsure 加 "T2p"（照片 T2 的单价）或 "T2w"（重量）；完全看不到才写 ""
 如果照片是 JM 的表格单，照另一张小字的说明来读。`;
 }
 /* 有称重照片的行：有问题的最上面 → 工钱小到大（gm）→ 尺、K → /pcs → 退货；没有照片的行留在原位（用户定的）。有动到就回 true */
@@ -77,8 +83,8 @@ function applyAns(a) {
   const done = () => { if (N) N.used(); toast('填好了，请对一次'); };
   if (!a.slip) { applyWeigh(a.weigh); return done(); }
   const go = () => {
-    const names = v.wq || [], n = names.length, no = n === 1 ? 1 : +num(a.slip.no), at = no >= 1 && no <= n ? no : 0;
-    const more = (Array.isArray(a.slip.more) ? a.slip.more : []).map(x => +num(x)).filter(x => x >= 1 && x <= n && x !== at);
+    const names = v.wq || [], n = names.length, no = phNo(a.slip.no, n), at = no >= 1 && no <= n ? no : 0;
+    const more = (Array.isArray(a.slip.more) ? a.slip.more : []).map(x => phNo(x, n)).filter(x => x >= 1 && x <= n && x !== at);
     if (at) v.photo = names[at - 1]; else if (n) v.photo = '';
     applyScan(a.slip);
     if (more.length) v.sc.notes.unshift(`⚠ 选了 ${more.length + 1} 张单，只填第 ${at || 1} 张照片的单，其他的请另外再选`);
@@ -103,10 +109,12 @@ const emptyRow = r => !(r.q || r.p || r.t || r.g || r.ph || r.neg);
 function applyWeigh(j, skip = []) { // skip：是单的那几张，不用留一行
   const names = v.wq || [], n = names.length, un = (Array.isArray(j.unsure) ? j.unsure : []).map(String), yel = [], notes = [];
   const two = s => { const p = s.split('.'); return p[1] && p[1].length > 2 ? p[0] + '.' + p[1].slice(0, 2) : s; }, val = x => two(num(x).replace(/^-/, ''));
+  let renum = false; const yn = (no, f) => un.includes(no + f) || un.some(x => x.toUpperCase() === PNO[no - 1] + f.toUpperCase());
   const got = j.rows.filter(Array.isArray).map(r => {
     const w = val(r[1]), p = val(r[2]), c = val(r[4]), s = String(r[3] || '').trim(), u = s ? unit(s) : c ? 'pcs' : 'gm'; // 有件数就是算件的
     const mk = String(r[5] || '').trim().slice(0, 20) || ([r[1], r[2], r[4]].some(x => num(x)[0] === '-') ? '负数' : '');
-    return { no: n === 1 ? 1 : +num(r[0]), u, p, mk, q: u === 'gm' ? w : c, g: u === 'gm' ? '' : w };
+    if (n > 1 && !PNO.includes(String(r[0]).trim().toUpperCase())) renum = true;
+    return { no: phNo(r[0], n), u, p, mk, q: u === 'gm' ? w : c, g: u === 'gm' ? '' : w };
   });
   while (v.rows.length && emptyRow(v.rows[v.rows.length - 1])) v.rows.pop(); // 后面的空行不要，接着填
   const at0 = v.rows.length;
@@ -119,17 +127,24 @@ function applyWeigh(j, skip = []) { // skip：是单的那几张，不用留一�
       const ret = /退|坏|return|rtn|rosak|defect|负数/i.test(x.mk); if (ret) row.neg = true;
       v.rows.push(row);
       if (x.mk) row.mk = x.mk; // 提示条会写，按「退货对了」就没有了
-      if (!x.q || un.includes(no + (gm ? 'w' : 'n'))) yel.push(`row.${k}.q`);
-      if (!x.p || un.includes(no + 'p')) yel.push(`row.${k}.p`);
-      if (!gm && x.g && un.includes(no + 'w')) yel.push(`row.${k}.g`);
+      if (!x.q || yn(no, gm ? 'w' : 'n')) yel.push(`row.${k}.q`);
+      if (!x.p || yn(no, 'p')) yel.push(`row.${k}.p`);
+      if (!gm && x.g && yn(no, 'w')) yel.push(`row.${k}.g`);
     });
     if (g.length > 1) notes.push(`第 ${i + 1} 张照片读到 ${g.length} 行，请对一次`);
   });
+  if (renum) notes.push('⚠ 照片号码被 AI 改过，每行的照片可能配错，请按住照片对一次');
   const bad = got.filter(x => !(x.no >= 1 && x.no <= n) || skip.includes(x.no)).length;
   if (bad) notes.push(`答案多了 ${bad} 行对不到照片，没有填`);
+  const raw = String(j.cust0 || '').replace(/\s+/g, ' ').trim().slice(0, 60); let like = null, ask = false;
+  if (raw && !v.cust && !(v.sc && v.sc.newc)) { // 照片上写的顾客：一样就直接用，有点像就先问，跟扫描单一样
+    like = findCust(raw);
+    if (like && sameCust(raw, like)) Object.assign(v, { cust: like.name, rate: like.rate, up: like.up }); else { ask = true; if (!like) notes.push(`找不到顾客「${raw}」，是新顾客就按「加新顾客」`); }
+  }
   if (v.W) notes.push('总重量是自己填的，没有加进新的，请对一次');
   if (v.sub || v.total) notes.push(`${[v.sub && 'Subtotal', v.total && 'Total'].filter(Boolean).join('、')} 是自己填的，没有加进新的`);
   const s = v.sc || (v.sc = { yel: [], notes: [] });
+  if (ask) { s.newc = raw; if (like) s.like = like.name; else delete s.like; }
   s.yel.push(...yel); s.notes.push(...notes); delete v.min;
   delete v.wq; db.wait = false; if (N) N.waiting(false);
   sortPh(); cur = { t: 'row', i: at0, f: 'q' }; ci = 0; db.dirty = true;
